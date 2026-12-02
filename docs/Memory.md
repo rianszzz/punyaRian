@@ -2,6 +2,8 @@
 
 Baca file ini dulu, lalu dokumen yang relevan, **sebelum menulis satu baris kode pun**.
 
+Semua dokumen ada di `docs/`; path lain di dalamnya relatif terhadap root repo.
+
 Urutan baca: `Memory.md` → `Tasks.md` → `Requirements.md` → `Architecture.md` → `Flow.md` → `Design.md` → `PRD.md`.
 
 ## Aturan wajib
