@@ -1,0 +1,51 @@
+# Tasks
+
+Status: `[ ]` belum · `[~]` berjalan · `[x]` selesai dan diuji.
+Task selesai hanya jika kriteria terima lulus dan test dijalankan.
+
+## Fase 0 — Persiapan
+
+- [x] T-00 Baca proposal, referensi, repo; tulis 7 dokumen
+- [ ] T-01 Git: folder kerja terhubung ke fork, branch `punyaRian`, `.gitignore` · *utama*
+
+## Fase 1 — Desain (gerbang)
+
+- [ ] T-10 Buat 11 layar di FigCraft sesuai `Design.md` · *agy*
+- [ ] T-11 Review: kontras, target sentuh, label simulasi, warna band tidak dipakai dekorasi · *utama*
+- [ ] T-12 **Persetujuan Rian** · *Rian*
+
+**Tidak ada kode sebelum T-12.**
+
+## Fase 2 — Fondasi
+
+- [ ] T-20 Boilerplate `frontend/` (Vite, React, TS strict, Vitest, PWA) sesuai `Architecture.md` · *agen FE* · build + test lulus
+- [ ] T-21 Boilerplate `backend/` (Hono, TS, Vitest, validasi env, `.env.example`) · *agen BE* · gagal start jika env kurang
+
+## Fase 3 — Fitur rider (paralel setelah T-20)
+
+- [ ] T-30 `domain/`: koreksi, rata-rata, band (F-01..F-04) · *agen Domain* · test nilai batas
+- [ ] T-31 `domain/`: berhenti aman dan episode merah (F-20..F-25) · *agen Domain*
+- [ ] T-32 `data/`: simulator feed + IndexedDB (F-10..F-12, F-15) · *agen Data*
+- [ ] T-33 Token dan komponen `ui/` dari desain · *agen UI*
+- [ ] T-34 Layar Pantau + prompt masker (F-05, F-21..F-26) · *agen UI*
+- [ ] T-35 Ringkasan, hotspot, riwayat (F-13, F-14) · *agen UI*
+- [ ] T-36 Onboarding dan pengaturan (F-12, F-15) · *agen UI*
+
+## Fase 4 — Akun dan komunitas
+
+- [ ] T-40 Rian membuat OAuth Client di Google Cloud Console, isi `backend/.env` · *Rian* (secret tidak dikirim lewat chat)
+- [ ] T-41 Auth better-auth + Google, cookie sesi (F-30, F-36, NF-03) · *agen BE*
+- [ ] T-42 Basecamp, kontribusi, agregasi ambang 3 (F-31..F-35, NF-04) · *agen BE* · test otorisasi dan ambang
+- [ ] T-43 Layar bagikan dan koordinator · *agen FE*
+
+## Fase 5 — Verifikasi
+
+- [ ] T-50 E2E alur shift di viewport Android; log bertahan setelah reload · *agen QA*
+- [ ] T-51 Review keamanan: scan secret di bundle dan history, authz, validasi · *agen Security*
+- [ ] T-52 Review kedua kode · *agy*
+- [ ] T-53 README: setup, login opsional, pengungkapan bantuan AI · *utama*
+- [ ] T-54 Uji di HP Android Chrome asli · *Rian/Mirza*
+
+## Fase 6 — Final Day (hanya jika lolos)
+
+- [ ] T-60 Feed Web Bluetooth (F-40) · [ ] T-61 Firmware nRF52840 · [ ] T-62 Uji referensi dan runtime · [ ] T-63 Indikator baterai

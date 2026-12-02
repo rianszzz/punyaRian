@@ -1,0 +1,67 @@
+# Requirements
+
+ID dirujuk oleh `Tasks.md`. **[Asumsi]** = tidak ada di proposal.
+
+## Fungsional
+
+### Data dan band
+| ID | Requirement | Kriteria terima |
+| --- | --- | --- |
+| F-01 | Feed simulasi mengirim record format unit: `{pm25, pm10, temp, rh}` per detik **[Asumsi format]**; waktu diisi jam HP | Parser menolak record tidak valid / checksum gagal |
+| F-02 | Koreksi kelembapan (Barkjohn dkk. 2021): `0.524 × pm25_cf1 − 0.0862 × rh + 5.75`, minimum 0 | Unit test dengan nilai hitung manual; raw dan corrected sama-sama disimpan |
+| F-03 | Rata-rata 1 menit dari nilai terkoreksi | Unit test |
+| F-04 | Band dari rata-rata, dibulatkan 1 desimal: hijau ≤15.5, kuning 15.6–55.4, merah ≥55.5 | 15.5→hijau, 15.6→kuning, 55.4→kuning, 55.5→merah |
+| F-05 | Semua data simulasi berlabel "DATA SIMULASI" | Terlihat di setiap layar berisi data simulasi |
+
+Catatan: koefisien F-02 harus dicocokkan dengan paper aslinya sebelum rilis, dan **belum di-fit** ke data kita.
+
+### Shift
+| ID | Requirement | Kriteria terima |
+| --- | --- | --- |
+| F-10 | Mulai dan akhiri shift tanpa login | Jalan offline |
+| F-11 | Simpan di HP (IndexedDB): waktu, PM2.5, PM10, suhu, RH, lokasi (opt-in) | Log bertahan setelah reload |
+| F-12 | Lokasi hanya setelah persetujuan eksplisit; bisa dicabut | Ditolak → shift tetap jalan tanpa lokasi |
+| F-13 | Ringkasan: puncak per waktu, durasi per band | Cocok dengan data uji |
+| F-14 | Hotspot rute: sel grid ±200 m dengan rata-rata tertinggi **[Asumsi]** | Unit test pengelompokan |
+| F-15 | Hapus satu shift atau semua data | Data hilang dari IndexedDB |
+
+### Prompt cek masker
+| ID | Requirement |
+| --- | --- |
+| F-20 | "Berhenti aman" = `coords.speed` < 2 km/jam (**≈0,556 m/s**, API memakai m/s) terus-menerus ≥10 detik |
+| F-21 | Prompt muncul hanya saat band 1-menit merah **dan** berhenti aman |
+| F-22 | Sekali per episode merah (episode selesai saat band keluar dari merah) |
+| F-23 | Satu ketukan menutup prompt |
+| F-24 | `speed` null atau izin lokasi ditolak → tanpa prompt otomatis |
+| F-25 | Kecepatan tidak disimpan |
+| F-26 | Teks prompt: cek kerapatan masker; ganti jika lembap, kotor, atau sudah lama dipakai |
+
+### Akun dan komunitas (opsional)
+| ID | Requirement |
+| --- | --- |
+| F-30 | Login Google OAuth, seluruh alur di server |
+| F-31 | Koordinator membuat basecamp dan mendapat kode undangan; rider bergabung dengan kode **[Asumsi]** |
+| F-32 | Sebelum berbagi, rider melihat **persis** data yang akan dikirim lalu menyetujui |
+| F-33 | Payload hanya: tanggal, jam (WIB), sel area ±1 km, band. Tanpa nama, rute, atau nilai mentah |
+| F-34 | Koordinator hanya melihat agregat; sel dengan < 3 kontributor disembunyikan **[Asumsi]** |
+| F-35 | Rider bisa menarik persetujuan: kontribusinya dihapus dari server |
+| F-36 | Logout dan hapus akun |
+
+### Final Day (belum dikerjakan)
+| ID | Requirement |
+| --- | --- |
+| F-40 | Sumber data Web Bluetooth dengan antarmuka yang sama seperti simulator |
+| F-41 | Indikator baterai (Could) |
+
+## Non-fungsional
+
+| ID | Requirement |
+| --- | --- |
+| NF-01 | PWA installable dan jalan offline di Android Chrome |
+| NF-02 | **Tidak ada secret di frontend** (bundle, env `VITE_*`, repo). Semua credential hanya di server |
+| NF-03 | Sesi memakai cookie `httpOnly`, `Secure` (produksi), `SameSite=Lax`; token Google tidak pernah sampai ke browser |
+| NF-04 | Semua input API divalidasi di server; cek otorisasi di server; rate limit pada endpoint tulis |
+| NF-05 | Band tidak hanya dibedakan warna: selalu ada teks dan ikon; kontras WCAG AA; target sentuh ≥48 px |
+| NF-06 | Band terbaca ≤2 detik (uji rider) |
+| NF-07 | TypeScript strict; logika domain murni dan teruji |
+| NF-08 | Tidak ada pelacak atau peta pihak ketiga yang menerima lokasi |

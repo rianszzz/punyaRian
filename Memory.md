@@ -1,0 +1,41 @@
+# Memory Proyek
+
+Baca file ini dulu, lalu dokumen yang relevan, **sebelum menulis satu baris kode pun**.
+
+Urutan baca: `Memory.md` → `Tasks.md` → `Requirements.md` → `Architecture.md` → `Flow.md` → `Design.md` → `PRD.md`.
+
+## Aturan wajib
+
+1. Git: author dan committer hanya **rianszzz**. **Tanpa** `Co-Authored-By`, tanpa trailer atau teks tool lain di commit maupun PR.
+2. Jangan menyimpan secret di frontend, `VITE_*`, repo, atau log. Semua credential di server.
+3. Jangan menulis kode UI sebelum desain di `Design.md` disetujui.
+4. Arahan ambigu → tanya Rian dulu.
+5. Setiap perubahan diuji; laporkan hasil apa adanya.
+6. Jangan push tanpa persetujuan Rian.
+7. Jangan commit `*.pdf` (berisi NIM dan foto orang), `reference/`, `.env`.
+8. Data simulasi selalu berlabel. Jangan mengklaim hasil uji yang belum dilakukan.
+
+## Fakta proyek
+
+- BreathSafe, tim Mirja Batagor Phd (Universitas Gunadarma), STACK 2026.
+- Semifinal: PWA + feed simulasi. Sprint 2: 28 Nov–6 Des 2026. Sprint 3 (jika lolos): 7–16 Des; scope freeze 14 Des; tag awal 16 Des; Final Day 19 Des.
+- Fork: `rianszzz/punyaRian` (fork dari `websoftindonesia/breathsafe`), branch `punyaRian`.
+- Mockup lama: https://breathsafe-virid.vercel.app
+
+## Keputusan (3 Des 2026)
+
+- Login Google **opsional**; log shift tetap di HP.
+- Desain **baru** di FigCraft desktop (bukan plugin Figma, bukan melanjutkan v2).
+- History lama repo dibiarkan; hanya commit baru yang harus atas nama rianszzz.
+- agy CLI berperan sebagai rekan kerja.
+
+## Catatan alat
+
+- FigCraft desktop: `/Applications/FigCraft.app/Contents/MacOS/FigCraft --control 7979 [file]`; TCP `127.0.0.1:7979`, satu JSON per baris `{"id","method","params"}`; mulai dari `engine.commands`.
+- agy non-interaktif: `agy -p "<prompt>" --print-timeout 10m`.
+
+## Utang yang harus dilunasi
+
+- README: isi bagian setup, jelaskan login opsional, **ungkapkan bantuan AI untuk kode dan desain** (diwajibkan deklarasi lomba).
+- Cocokkan koefisien koreksi RH dengan paper Barkjohn 2021.
+- Tentukan hosting backend.
