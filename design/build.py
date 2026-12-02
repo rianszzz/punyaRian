@@ -1400,64 +1400,42 @@ def build_06_prompt_masker(client: FigCraftClient, fonts: FontContext, gx: float
     frame_id = make_frame(client, None, "06 Prompt cek masker", gx, gy, FRAME_W, FRAME_H, fill=TOKENS["band-red"], radius=32)
     # Soft organic shapes strictly inside red band
     circle(client, frame_id, 210, -80, 260, fill=TOKENS["surface"], opacity=0.16)
-    circle(client, frame_id, -90, 500, 220, fill=TOKENS["surface"], opacity=0.14)
+    circle(client, frame_id, -100, 580, 220, fill=TOKENS["surface"], opacity=0.14)
     draw_status_bar(client, fonts, frame_id)
 
-    # Top pills
-    rect(client, frame_id, 20, 52, 204, 30, fill=TOKENS["surface"], radius=RADIUS_PILL)
-    text_node(client, fonts, frame_id, 20, 58, 204, "POSISI BERHENTI TERDETEKSI", size=13, weight="bold", align="center")
-    draw_simulasi_badge(client, fonts, frame_id, 240, 52)
+    # Top pills, aligned to the 20 px screen margin
+    rect(client, frame_id, MARGIN, 56, 190, 30, fill=TOKENS["surface"], radius=RADIUS_PILL)
+    text_node(client, fonts, frame_id, MARGIN, 62, 190, "BERHENTI TERDETEKSI", size=13, weight="bold", align="center")
+    draw_simulasi_badge(client, fonts, frame_id, 240, 56)
 
-    # Center Mask Hero Emblem + Octagon Alert Badge
-    circle(client, frame_id, 141, 114, 108, fill=TOKENS["surface"], stroke=TOKENS["ink"], stroke_weight=2.2)
-    draw_icon(client, frame_id, "mask", 167, 140, size=56, color=TOKENS["ink"])
-    draw_band_icon(client, frame_id, "merah", 214, 106, size=44, fill=TOKENS["ink"], accent=TOKENS["surface"])
+    # Center mask emblem + octagon alert badge
+    circle(client, frame_id, 141, 132, 108, fill=TOKENS["surface"], stroke=TOKENS["ink"], stroke_weight=2.2)
+    draw_icon(client, frame_id, "mask", 167, 158, size=56, color=TOKENS["ink"])
+    draw_band_icon(client, frame_id, "merah", 214, 124, size=44, fill=TOKENS["ink"], accent=TOKENS["surface"])
 
-    # Band label pill
-    rect(client, frame_id, 75, 250, 240, 36, fill=TOKENS["surface"], radius=RADIUS_PILL)
-    draw_band_icon(client, frame_id, "merah", 87, 258, size=20, fill=TOKENS["ink"], accent=TOKENS["band-red"])
-    text_node(client, fonts, frame_id, 112, 259, 192, "BAND MERAH • 68,4 µg/m³", size=13, weight="extrabold")
+    # Band label pill, icon + text centred as one group
+    rect(client, frame_id, 79, 266, 232, 36, fill=TOKENS["surface"], radius=RADIUS_PILL)
+    draw_band_icon(client, frame_id, "merah", 95, 274, size=20, fill=TOKENS["ink"], accent=TOKENS["band-red"])
+    text_node(client, fonts, frame_id, 122, 275, 176, "BAND MERAH • 68,4 µg/m³", size=13, weight="extrabold")
 
-    # Main Prompt Headline (Design.md copy)
-    text_node(client, fonts, frame_id, 20, 314, 350, "Cek maskermu", size=34, weight="extrabold", align="center", line_height="115%")
+    # Main prompt headline (Design.md copy)
+    text_node(client, fonts, frame_id, MARGIN, 320, CONTENT_W, "Cek maskermu", size=34, weight="extrabold", align="center", line_height="115%")
 
-    # Action Card
-    card = make_frame(client, frame_id, "prompt-action-card", MARGIN, 384, CONTENT_W, 194, fill=TOKENS["surface"], radius=28)
-    text_node(
-        client,
-        fonts,
-        card,
-        22,
-        22,
-        306,
-        "Rapatkan. Ganti jika lembap, kotor, atau sudah lama dipakai",
-        size=20,
-        weight="bold",
-        align="center",
-        line_height="130%",
-    )
-    line_seg(client, card, 24, 114, 302, color=BORDER_SUBTLE, weight=1.2)
-    for idx, label in enumerate(("Klip hidung rapat", "Cek celah pipi", "Ganti bila lembap")):
-        cx = 16 + idx * 108
-        circle(client, card, cx + 38, 126, 26, fill=CANVAS_ALT)
-        draw_icon(client, card, "check", cx + 43, 131, size=16)
-        text_node(client, fonts, card, cx, 158, 102, label, size=13, weight="semibold", align="center")
+    # Action card: 24 px padding top and bottom, three equal columns
+    card = make_frame(client, frame_id, "prompt-action-card", MARGIN, 384, CONTENT_W, 212, fill=TOKENS["surface"], radius=28)
+    text_node(client, fonts, card, 22, 24, 306, "Rapatkan. Ganti jika lembap, kotor, atau sudah lama dipakai", size=20, weight="bold", align="center", line_height="130%")
+    line_seg(client, card, 24, 96, 302, color=BORDER_SUBTLE, weight=1.2)
+    for idx, label in enumerate(("Klip hidung\nrapat", "Celah pipi\ntertutup", "Ganti bila\nlembap")):
+        col_x = 22 + idx * 102
+        circle(client, card, col_x + 36, 116, 30, fill=CANVAS_ALT)
+        draw_icon(client, card, "check", col_x + 43, 123, size=16)
+        text_node(client, fonts, card, col_x, 154, 102, label, size=13, weight="semibold", align="center")
 
-    text_node(
-        client,
-        fonts,
-        frame_id,
-        24,
-        618,
-        342,
-        "Kecepatan < 2 km/jam selama ≥10 detik • Kecepatan tidak disimpan",
-        size=13,
-        weight="bold",
-        align="center",
-    )
+    text_node(client, fonts, frame_id, MARGIN, 620, CONTENT_W, "Muncul setelah berhenti ≥10 detik (<2 km/jam).\nKecepatan tidak disimpan.", size=13, weight="semibold", align="center", line_height="140%")
 
-    # Single giant glove-friendly close button (F-23)
-    draw_pill_button(client, fonts, frame_id, MARGIN, 718, CONTENT_W, 74, "Tutup", fill=TOKENS["ink"], icon_kind="close")
+    # Single glove-friendly close button (F-23)
+    rect(client, frame_id, MARGIN, 736, CONTENT_W, 72, fill=TOKENS["ink"], radius=RADIUS_PILL, name="btn-tutup")
+    text_node(client, fonts, frame_id, MARGIN, 760, CONTENT_W, "Tutup", size=18, weight="bold", color=TOKENS["surface"], align="center")
     return frame_id
 
 
