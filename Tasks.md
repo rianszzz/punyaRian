@@ -6,12 +6,12 @@ Task selesai hanya jika kriteria terima lulus dan test dijalankan.
 ## Fase 0 — Persiapan
 
 - [x] T-00 Baca proposal, referensi, repo; tulis 7 dokumen
-- [ ] T-01 Git: folder kerja terhubung ke fork, branch `punyaRian`, `.gitignore` · *utama*
+- [x] T-01 Git: folder kerja terhubung ke fork, branch `punyaRian`, `.gitignore` · *utama*
 
 ## Fase 1 — Desain (gerbang)
 
-- [ ] T-10 Buat 11 layar di FigCraft sesuai `Design.md` · *agy*
-- [ ] T-11 Review: kontras, target sentuh, label simulasi, warna band tidak dipakai dekorasi · *utama*
+- [x] T-10 Buat 12 layar + lembar token di FigCraft sesuai `Design.md` · *agy*
+- [x] T-11 Review: kontras, target sentuh, label simulasi, warna band tidak dipakai dekorasi · *utama*
 - [ ] T-12 **Persetujuan Rian** · *Rian*
 
 **Tidak ada kode sebelum T-12.**
