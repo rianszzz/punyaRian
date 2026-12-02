@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Build design/prototype.html: the exported screens plus clickable hotspots.
+
+Needs FigCraft running with the design open (--control 7979); hotspot positions
+come from the design itself. Run after build.py whenever the design changes:
+    python3 -B design/prototype.py
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+from pathlib import Path
+
+from build import EXPORT_DIR, FigCraftClient
+
+OUT = Path(__file__).resolve().parent / "prototype.html"
+
+# id -> (export slug, frame name, title)
+SCREENS = {
+    "s01": ("01-onboarding", "01 Onboarding", "01 Onboarding"),
+    "s02": ("02-pantau-standby", "02 Pantau: standby", "02 Standby"),
+    "s03": ("03-pantau-hijau", "03 Pantau: hijau", "03 Hijau"),
+    "s04": ("04-pantau-kuning", "04 Pantau: kuning", "04 Kuning"),
+    "s05": ("05-pantau-merah", "05 Pantau: merah", "05 Merah"),
+    "s06": ("06-prompt-cek-masker", "06 Prompt cek masker", "06 Cek masker"),
+    "s07": ("07-ringkasan-shift", "07 Ringkasan shift", "07 Ringkasan"),
+    "s08": ("08-riwayat", "08 Riwayat", "08 Riwayat"),
+    "s09a": ("09a-komunitas-belum-login", "09a Komunitas: belum login", "09a Belum login"),
+    "s09": ("09-bagikan", "09 Bagikan", "09 Bagikan"),
+    "s10": ("10-koordinator", "10 Koordinator", "10 Koordinator"),
+    "s11": ("11-pengaturan", "11 Pengaturan", "11 Pengaturan"),
+    "s00": ("00-token-komponen", "00 Token", "00 Token"),
+}
+
+# Targets: a screen id, "community" (09a or 09 by login state), or "toast:<text>".
+# A source is a layer name prefix / exact text, or a fixed (x, y, w, h) rectangle.
+BACK = (20, 50, 42, 42)
+HERO = (20, 96, 350, 336)
+HOTSPOTS: dict[str, list[tuple]] = {
+    "s01": [("btn-Aktifkan", "s02"), ("btn-Lewati", "s02")],
+    "s02": [("btn-Mulai Shift", "s03")],
+    "s03": [(HERO, "s04", "Simulasikan band berikutnya"), ("btn-Akhiri", "s07")],
+    "s04": [(HERO, "s05", "Simulasikan band berikutnya"), ("btn-Akhiri", "s07")],
+    "s05": [(HERO, "s03", "Simulasikan band berikutnya"), ("btn-Akhiri", "s07")],
+    "s06": [("btn-tutup", "s05")],
+    "s07": [(BACK, "s08", "Kembali"), ("btn-Bagikan", "community"), ("btn-Selesai", "s02")],
+    "s08": [((20, 230, 350, 141), "s07", "Shift hari ini"),
+            ((20, 385, 350, 141), "s07", "Shift kemarin"),
+            ((20, 539, 350, 141), "s07", "Shift 1 Desember")],
+    "s09a": [("btn-masuk-google", "s09"), ("btn-gabung-kode", "s09"), ("btn-Buat Basecamp", "s10")],
+    "s09": [(BACK, "s07", "Kembali"),
+            ("btn-Setuju", "toast:Terkirim (simulasi, tidak ada data yang dikirim)")],
+    "s10": [],
+    "s11": [("Keluar", "logout"),
+            ("btn-hapus-akun", "toast:Prototipe: akun tidak benar-benar dihapus"),
+            ("btn-Hapus Semua", "toast:Prototipe: tidak ada data yang dihapus")],
+    "s00": [],
+}
+DOCK = {"Pantau": "s02", "Riwayat": "s08", "Komunitas": "community", "Pengaturan": "s11"}
+NO_DOCK = {"s00", "s01", "s06"}
+
+
+def layers(client: FigCraftClient, node_id: int):
+    for child in client.execute("node.get", {"id": node_id, "outline": True}).get("children", []):
+        yield client.execute("node.get", {"id": child["id"]}), child
+        if child["type"] in ("FRAME", "GROUP"):
+            yield from layers(client, child["id"])
+
+
+def screen_hotspots(client: FigCraftClient, sid: str, frame_name: str) -> list[dict]:
+    found = client.execute("node.find", {"name": frame_name, "type": "FRAME"})["ids"]
+    if not found:
+        raise SystemExit(f"frame not found: {frame_name}")
+    origin = client.execute("node.get", {"id": found[0]})["absoluteBounds"]
+    nodes = list(layers(client, found[0]))
+
+    def bounds(source) -> tuple[float, float, float, float]:
+        if isinstance(source, tuple):
+            return source
+        for node, info in nodes:
+            if node["name"].startswith(source) and source.startswith("btn-") or info.get("characters") == source:
+                a = node["absoluteBounds"]
+                return a["x"] - origin["x"], a["y"] - origin["y"], a["width"], a["height"]
+        raise SystemExit(f"{sid}: hotspot source not found: {source}")
+
+    spots = []
+    for source, target, *label in HOTSPOTS[sid]:
+        x, y, w, h = bounds(source)
+        # Keep every hit area at least 48 px, centred on the layer.
+        x, w = x - max(0, 48 - w) / 2, max(w, 48)
+        y, h = y - max(0, 48 - h) / 2, max(h, 48)
+        name = label[0] if label else str(source).removeprefix("btn-")
+        spots.append({"r": [x, y, w, h], "to": target, "label": name})
+    if sid not in NO_DOCK:
+        for index, (name, target) in enumerate(DOCK.items()):
+            spots.append({"r": [24 + index * 85.5, 756, 85.5, 64], "to": target, "label": name})
+    return spots
+
+
+TEMPLATE = """<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BreathSafe Prototype</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #E8E1D0; color: #111; font: 15px/1.45 Inter, system-ui, sans-serif;
+         display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: flex-start; padding: 16px; }
+  aside { flex: 1 1 260px; max-width: 340px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p, li { margin: 4px 0; color: #55555C; }
+  ul { padding-left: 18px; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  nav button, .tool { border: 1.5px solid #111; background: #fff; color: #111; border-radius: 999px;
+                      padding: 7px 12px; font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; }
+  nav button[aria-current="true"], .tool[aria-pressed="true"] { background: #111; color: #fff; }
+  /* Fits the window height; the 390:844 ratio is the design frame. */
+  #phone { position: relative; width: min(390px, 100%, calc((100vh - 32px) * 390 / 844)); min-width: 300px; }
+  #phone img { display: block; width: 100%; }
+  .spot { position: absolute; border: 0; background: transparent; cursor: pointer; border-radius: 12px; padding: 0; }
+  .spot:focus-visible, .show .spot { outline: 2px dashed #3B2FD0; background: rgba(59,47,208,.14); }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff;
+           padding: 12px 18px; border-radius: 999px; max-width: 90vw; }
+  #toast:empty { display: none; }
+</style>
+</head>
+<body>
+<main id="phone"><img id="screen" alt=""><div id="spots"></div></main>
+<aside>
+  <h1>BreathSafe v3</h1>
+  <p>Prototipe klik dari draf desain. Semua data simulasi; tidak ada login atau pengiriman sungguhan.</p>
+  <button class="tool" id="reveal" aria-pressed="false">Tampilkan area klik</button>
+  <button class="tool" id="restart">Mulai ulang</button>
+  <nav id="list" aria-label="Daftar layar"></nav>
+  <p><b>Coba alur ini:</b></p>
+  <ul>
+    <li>Onboarding, lalu Mulai Shift.</li>
+    <li>Ketuk kartu angka untuk ganti band. Di merah, tunggu 4 detik (meniru berhenti aman).</li>
+    <li>Akhiri Shift, Bagikan, Masuk dengan Google.</li>
+  </ul>
+  <p>Saat memberi masukan, sebutkan nomor layarnya.</p>
+</aside>
+<div id="toast" role="status"></div>
+<script>
+const DATA = __DATA__;
+const $ = id => document.getElementById(id);
+let loggedIn = false, prompted = false, promptTimer, toastTimer;
+
+function toast(text) {
+  $("toast").textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").textContent = "", 2600);
+}
+
+function go(target) {
+  if (target.startsWith("toast:")) return toast(target.slice(6));
+  if (target === "logout") { loggedIn = false; target = "s09a"; }
+  if (target === "community") target = loggedIn ? "s09" : "s09a";
+  if (location.hash === "#" + target) render(); else location.hash = target;
+}
+
+function render() {
+  const id = DATA[location.hash.slice(1)] ? location.hash.slice(1) : "s01";
+  const screen = DATA[id];
+  if (id === "s09") loggedIn = true;
+  $("screen").src = screen.img;
+  $("screen").alt = "Layar " + screen.title;
+  $("spots").replaceChildren(...screen.spots.map(spot => {
+    const [x, y, w, h] = spot.r;
+    const button = document.createElement("button");
+    button.className = "spot";
+    button.setAttribute("aria-label", spot.label);
+    button.title = spot.label;
+    button.style.cssText = `left:${x / 3.9}%;top:${y / 8.44}%;width:${w / 3.9}%;height:${h / 8.44}%`;
+    button.onclick = () => go(spot.to);
+    return button;
+  }));
+  for (const item of $("list").children) item.setAttribute("aria-current", item.dataset.id === id);
+
+  // F-22: the mask prompt appears once per red episode.
+  clearTimeout(promptTimer);
+  if (id !== "s05" && id !== "s06") prompted = false;
+  if (id === "s05" && !prompted) promptTimer = setTimeout(() => { prompted = true; go("s06"); }, 4000);
+}
+
+for (const [id, screen] of Object.entries(DATA)) {
+  const item = document.createElement("button");
+  item.dataset.id = id;
+  item.textContent = screen.title;
+  item.onclick = () => go(id);
+  $("list").append(item);
+}
+$("reveal").onclick = () => $("reveal").setAttribute("aria-pressed", $("phone").classList.toggle("show"));
+$("restart").onclick = () => { loggedIn = false; prompted = false; go("s01"); };
+addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>
+"""
+
+
+def main() -> None:
+    data = {}
+    with FigCraftClient() as client:
+        for sid, (slug, frame_name, title) in SCREENS.items():
+            png = base64.b64encode((EXPORT_DIR / f"{slug}.png").read_bytes()).decode()
+            spots = screen_hotspots(client, sid, frame_name) if sid != "s00" else []
+            data[sid] = {"title": title, "img": f"data:image/png;base64,{png}", "spots": spots}
+    OUT.write_text(TEMPLATE.replace("__DATA__", json.dumps(data)), encoding="utf-8")
+    print(f"{OUT.name}: {len(data)} screens, {sum(len(s['spots']) for s in data.values())} hotspots, "
+          f"{OUT.stat().st_size // 1024} KB")
+
+
+if __name__ == "__main__":
+    main()

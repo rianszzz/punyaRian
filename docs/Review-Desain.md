@@ -1,0 +1,30 @@
+# Cara tim melihat dan mencoba desain
+
+| Cara | Untuk | Langkah |
+| --- | --- | --- |
+| Tautan prototipe | Semua orang, HP atau laptop | Buka tautan dari Rian (dibagikan lewat tombol Share di claude.ai) |
+| File offline | Tanpa akun, tanpa internet | Kirim `design/prototype.html`, buka dengan Chrome/Safari |
+| FigCraft | Yang ingin mengedit | Buka `design/BreathSafe-v3.figcraft` di FigCraft desktop |
+
+## Yang bisa dicoba
+
+1. Onboarding → Mulai Shift.
+2. Ketuk kartu angka untuk ganti hijau → kuning → merah. Di merah, tunggu 4 detik: prompt cek masker muncul sekali per episode.
+3. Akhiri Shift → Bagikan → Masuk dengan Google → Setuju & Kirim.
+4. Dock bawah: Pantau, Riwayat, Komunitas, Pengaturan. Tombol "Tampilkan area klik" menunjukkan apa saja yang bisa diketuk.
+
+Prototipe ini berisi gambar layar dengan area klik: tidak bisa mengetik atau menggulir, login dan data hanya simulasi. Lembar token (00) masih menyebut radius 24; aturan lengkapnya ada di `Design.md`.
+
+## Format masukan
+
+`[nomor layar] [bagian] masalah → usulan`, contoh: `07 grafik: angka sumbu terlalu kecil → perbesar`.
+
+## Memperbarui prototipe (setelah desain berubah)
+
+FigCraft harus berjalan dengan desain terbuka dan `--control 7979`, lalu:
+
+```bash
+python3 -B design/prototype.py
+```
+
+Jika memakai tautan, terbitkan ulang file hasilnya.
