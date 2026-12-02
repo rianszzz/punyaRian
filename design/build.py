@@ -2129,6 +2129,73 @@ def grid_pos(index: int) -> tuple[float, float]:
     return col * (FRAME_W + GRID_GAP_X), row * (FRAME_H + GRID_GAP_Y)
 
 
+# ---------------------------------------------------------------------------
+# Concentric nested radius: inner = outer radius - padding - border width
+# ---------------------------------------------------------------------------
+
+def concentric_radius(outer_radius: float, padding: float, border: float) -> float:
+    return max(0.0, outer_radius - padding - border)
+
+
+def _rounded_boxes(client: FigCraftClient, node_id: int) -> list[dict[str, Any]]:
+    """All rectangles and frames below node_id, with absolute bounds, in paint order."""
+    boxes: list[dict[str, Any]] = []
+    for child in client.execute("node.get", {"id": node_id, "outline": True}).get("children", []):
+        if child["type"] in ("RECTANGLE", "FRAME"):
+            boxes.append(client.execute("node.get", {"id": child["id"]}))
+        if child["type"] in ("FRAME", "GROUP"):
+            boxes.extend(_rounded_boxes(client, child["id"]))
+    return boxes
+
+
+def apply_concentric_radius(client: FigCraftClient, screen_id: int, dry_run: bool = False) -> list[tuple[str, str, float, float]]:
+    """Fix every box that hugs a corner of a rounded container inside one screen.
+
+    "Nested" is geometric (most boxes are siblings of their card). A box whose gap to
+    the corner is >= the outer radius does not share that curve and keeps its radius.
+    The screen frame itself is only the phone mock-up, so it is never a container.
+    """
+    boxes = _rounded_boxes(client, screen_id)
+    for order, box in enumerate(boxes):
+        box["order"] = order
+        radius = box.get("cornerRadius") or 0
+        box["r"] = None if isinstance(radius, list) else min(radius, box["width"] / 2, box["height"] / 2)
+
+    changes = []
+    # Largest first, so a container is already corrected before its content.
+    for box in sorted(boxes, key=lambda b: -b["width"] * b["height"]):
+        # Icon glyphs (< 20 px) are drawings, not nested containers.
+        if not box["r"] or min(box["width"], box["height"]) < 20:
+            continue
+        a = box["absoluteBounds"]
+        holders = []
+        for other in boxes:
+            o = other["absoluteBounds"]
+            if (other["order"] < box["order"] and other["r"]
+                    and o["x"] <= a["x"] and o["y"] <= a["y"]
+                    and o["x"] + o["width"] >= a["x"] + a["width"]
+                    and o["y"] + o["height"] >= a["y"] + a["height"]):
+                holders.append(other)
+        if not holders:
+            continue
+        outer = min(holders, key=lambda b: b["width"] * b["height"])
+        o = outer["absoluteBounds"]
+        xs = (a["x"] - o["x"], o["x"] + o["width"] - a["x"] - a["width"])
+        ys = (a["y"] - o["y"], o["y"] + o["height"] - a["y"] - a["height"])
+        gaps = [min(dx, dy) for dx in xs for dy in ys if dx < outer["r"] and dy < outer["r"]]
+        if not gaps:
+            continue
+        border = outer.get("strokeWeight", 0) if outer.get("strokes") else 0
+        new = round(min(concentric_radius(outer["r"], min(gaps) - border, border), box["width"] / 2, box["height"] / 2), 1)
+        if abs(new - box["r"]) < 0.5:
+            continue
+        changes.append((outer["name"], box["name"], round(box["r"], 1), new))
+        box["r"] = new
+        if not dry_run:
+            client.execute("node.set", {"id": box["id"], "cornerRadius": new})
+    return changes
+
+
 def main() -> None:
     EXPORT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -2208,6 +2275,7 @@ def main() -> None:
         for idx, (slug, builder) in enumerate(builders):
             gx, gy = grid_pos(idx)
             fid = builder(gx, gy)
+            apply_concentric_radius(client, fid)
             frames_to_export.append((slug, fid))
 
         client.execute(
