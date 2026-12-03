@@ -57,7 +57,7 @@ CANVAS_ALT = "#EAF1F0"
 AQUA_SOFT = "#E1F0F1"
 DOCK_MUTED = "#C3D6DB"
 
-RADIUS_CARD = 24
+RADIUS_CARD = 32
 RADIUS_PILL = 999
 
 BAND_COPY = {
@@ -1088,7 +1088,7 @@ def build_token_frame(client: FigCraftClient, fonts: FontContext, gx: float, gy:
         info = BAND_COPY[key]
         bx = 20 + idx * 118
         by = 406
-        bcard = make_frame(client, frame_id, f"comp-band-{key}", bx, by, 110, 136, fill=info["color"], radius=20)
+        bcard = make_frame(client, frame_id, f"comp-band-{key}", bx, by, 110, 136, fill=info["color"], radius=RADIUS_CARD)
         circle(client, bcard, 12, 10, 32, fill=TOKENS["surface"])
         draw_band_icon(client, bcard, key, 18, 16, size=20, fill=TOKENS["ink"], accent=info["color"])
         text_node(client, fonts, bcard, 10, 48, 90, info["name"], size=16, weight="extrabold", line_height="115%")
@@ -1096,7 +1096,7 @@ def build_token_frame(client: FigCraftClient, fonts: FontContext, gx: float, gy:
         text_node(client, fonts, bcard, 10, 108, 90, info["shape"].title(), size=13, line_height="115%")
 
     # Core UI components preview
-    text_node(client, fonts, frame_id, 20, 556, 350, "Komponen UI Inti (Radius 24 / Pil 999)", size=15, weight="bold")
+    text_node(client, fonts, frame_id, 20, 556, 350, "Komponen UI Inti (Radius 32 / Pil 999)", size=15, weight="bold")
     comp_box = make_frame(
         client,
         frame_id,
@@ -1112,7 +1112,7 @@ def build_token_frame(client: FigCraftClient, fonts: FontContext, gx: float, gy:
     )
     draw_simulasi_badge(client, fonts, comp_box, 16, 16)
     rect(client, comp_box, 158, 16, 176, 30, fill=TOKENS["aqua"], radius=RADIUS_PILL)
-    text_node(client, fonts, comp_box, 166, 22, 160, "Radius 24 · Margin 20", size=13, weight="semibold", align="center")
+    text_node(client, fonts, comp_box, 166, 22, 160, "Radius 32 · Margin 20", size=13, weight="semibold", align="center")
 
     draw_pill_button(client, fonts, comp_box, 16, 60, 318, 54, "Tombol Utama ≥48 px", fill=TOKENS["brand-navy"])
     draw_pill_button(
@@ -1366,7 +1366,7 @@ def build_pantau_band(
     draw_simulasi_badge(client, fonts, frame_id, 240, 52)
 
     # Hero Band Block (1 band, 1 number, 1 action sentence)
-    hero = make_frame(client, frame_id, f"hero-{band_key}", MARGIN, 96, CONTENT_W, 336, fill=info["color"], radius=28)
+    hero = make_frame(client, frame_id, f"hero-{band_key}", MARGIN, 96, CONTENT_W, 336, fill=info["color"], radius=RADIUS_CARD)
     # Subtle depth circles in soft white opacity (never another band color!)
     circle(client, hero, 210, -70, 210, fill=TOKENS["surface"], opacity=0.22)
     circle(client, hero, -60, 210, 160, fill=TOKENS["surface"], opacity=0.16)
@@ -1443,7 +1443,7 @@ def build_06_prompt_masker(client: FigCraftClient, fonts: FontContext, gx: float
     text_node(client, fonts, frame_id, MARGIN, 320, CONTENT_W, "Cek maskermu", size=34, weight="extrabold", align="center", line_height="115%")
 
     # Action card: 24 px padding top and bottom, three equal columns
-    card = make_frame(client, frame_id, "prompt-action-card", MARGIN, 384, CONTENT_W, 212, fill=TOKENS["surface"], radius=28)
+    card = make_frame(client, frame_id, "prompt-action-card", MARGIN, 384, CONTENT_W, 212, fill=TOKENS["surface"], radius=RADIUS_CARD)
     text_node(client, fonts, card, 22, 24, 306, "Rapatkan. Ganti jika lembap, kotor, atau sudah lama dipakai", size=20, weight="bold", align="center", line_height="130%")
     line_seg(client, card, 24, 96, 302, color=BORDER_SUBTLE, weight=1.2)
     for idx, label in enumerate(("Klip hidung\nrapat", "Celah pipi\ntertutup", "Ganti bila\nlembap")):
@@ -2008,7 +2008,7 @@ def build_10_koordinator(client: FigCraftClient, fonts: FontContext, gx: float, 
             CONTENT_W,
             72,
             fill=card_bg,
-            radius=22,
+            radius=RADIUS_CARD,
             stroke=BORDER_SUBTLE if card_bg == TOKENS["surface"] else None,
             stroke_weight=1,
         )

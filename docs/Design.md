@@ -35,7 +35,7 @@ Hijau/kuning/merah berarti paparan, jadi **tidak boleh jadi dekorasi**. Dekorasi
 Teks di atas warna band selalu `ink`.
 
 - Font: Urbanist (cadangan: system sans). Draf v3 memakai Inter karena unduh font di FigCraft dimatikan. Angka PM2.5 72–96 px; judul 28–32; isi 16; minimal 13.
-- Radius: kartu 24, pil 999. Spasi kelipatan 4; margin layar 20.
+- Radius: kartu **32**, pil 999. Spasi kelipatan 4; margin layar 20.
 - **Nested radius konsentris** (wajib): `radius dalam = radius luar − padding − tebal border`, minimum 0.
   CSS: `border-radius: max(0px, calc(var(--r-outer) - var(--pad) - var(--bw)));`
   - Berlaku jika elemen berada di area lengkung sudut induknya (jarak ke sudut < radius luar). Lebih jauh dari itu, radiusnya bebas (token biasa).
