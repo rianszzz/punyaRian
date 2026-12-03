@@ -57,7 +57,7 @@ README repo harus menjelaskan perubahan ini.
 1. Jepit unit dekat masker, nyalakan.
 2. Unit mengambil sampel, mengoreksi kelembapan, merata-rata 1 menit, menyalakan satu LED.
 3. Rider membaca band lalu bertindak; HP mencatat waktu, PM2.5, kelembapan, lokasi (opsional).
-4. Setelah shift: buka ringkasan privat (puncak per waktu, hotspot rute).
+4. Setelah shift: buka ringkasan privat (puncak per waktu, **lokasi puncak**: lintang, bujur, peta Google, buka di Maps; hotspot rute). Riwayat juga membuka lokasi puncak tiap shift.
 5. (Opsional) Bagikan ringkasan anonim ke koordinator basecamp.
 
 ## 6. Band
@@ -86,6 +86,7 @@ Mengikuti kategori ISPU. Hijau **bukan** "aman". Breakpoint ISPU adalah rata-rat
 - Bukan alat medis; tidak menggantikan monitor referensi.
 - Semua data dan layar simulasi **wajib diberi label**.
 - UU PDP No. 27/2022: persetujuan sebelum lokasi dan berbagi; tujuan terbatas.
+- Lokasi puncak disimpan di HP. Koordinatnya baru dikirim ke Google jika rider memuat peta atau membuka Maps (disetujui 4 Des 2026). Ini harus disebut di README dan teks persetujuan. Koordinat tepat **tidak pernah** ikut ringkasan komunitas.
 - Deklarasi lomba mewajibkan **pengungkapan bantuan AI** (termasuk bantuan kode) di README.
 
 ## 9. Risiko

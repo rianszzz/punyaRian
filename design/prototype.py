@@ -26,6 +26,7 @@ SCREENS = {
     "s05": ("05-pantau-merah", "05 Pantau: merah", "05 Merah"),
     "s06": ("06-prompt-cek-masker", "06 Prompt cek masker", "06 Cek masker"),
     "s07": ("07-ringkasan-shift", "07 Ringkasan shift", "07 Ringkasan"),
+    "s07m": ("07b-ringkasan-peta", "07b Peta ringkasan", "07b Peta"),
     "s08": ("08-riwayat", "08 Riwayat", "08 Riwayat"),
     "s09a": ("09a-komunitas-belum-login", "09a Komunitas: belum login", "09a Belum login"),
     "s09": ("09-bagikan", "09 Bagikan", "09 Bagikan"),
@@ -39,6 +40,7 @@ SCREENS = {
 # "back" returns to the screen the side menu was opened from.
 # A source is a layer name prefix / exact text, or a fixed (x, y, w, h) rectangle.
 BACK = (20, 50, 42, 42)
+MAPS = "https://www.google.com/maps/search/?api=1&query=-6.38214,106.83176"  # PEAK_LAT/LON in build.py
 FULL = (0, 0, 390, 844)
 MENU = ("btn-menu", "s12", "Buka menu")
 HERO = (20, 96, 350, 336)
@@ -50,10 +52,15 @@ HOTSPOTS: dict[str, list[tuple]] = {
     "s04": [MENU, (HERO, "s05", "Simulasikan band berikutnya"), ("btn-Akhiri", "s07")],
     "s05": [MENU, (HERO, "s03", "Simulasikan band berikutnya"), ("btn-Akhiri", "s07")],
     "s06": [("btn-tutup", "s05")],
-    "s07": [(BACK, "s08", "Kembali"), ("btn-Bagikan", "community"), ("btn-Selesai", "s02")],
-    "s08": [MENU, ((20, 230, 350, 141), "s07", "Shift hari ini"),
-            ((20, 385, 350, 141), "s07", "Shift kemarin"),
-            ((20, 539, 350, 141), "s07", "Shift 1 Desember")],
+    "s07": [(BACK, "s08", "Kembali"), ("btn-Bagikan", "community"), ("btn-Selesai", "s02"),
+            ("btn-Tampilkan peta", "s07m"), ("btn-Buka di Maps", MAPS)],
+    "s07m": [(BACK, "s08", "Kembali"), ("btn-Bagikan", "community"), ("btn-Selesai", "s02"),
+             ("btn-matikan-peta", "mapoff", "Matikan peta"), ("btn-Buka di Maps", MAPS)],
+    "s08": [MENU, ((20, 200, 350, 164), "s07", "Shift hari ini"),
+            ((20, 372, 350, 164), "s07", "Shift kemarin"),
+            ((20, 544, 350, 164), "s07", "Shift 1 Desember"),
+            ("btn-lokasi-1", "s07@372", "Lihat lokasi hari ini"),
+            ("btn-lokasi-2", "s07@372", "Lihat lokasi kemarin")],
     "s09a": [MENU, ("btn-masuk-google", "s09"), ("btn-gabung-kode", "s09"), ("btn-Buat Basecamp", "s10")],
     "s09": [(BACK, "s07", "Kembali"),
             ("btn-Setuju", "toast:Terkirim (simulasi, tidak ada data yang dikirim)")],
@@ -81,6 +88,7 @@ def screen_hotspots(client: FigCraftClient, sid: str, frame_name: str) -> list[d
     if not found:
         raise SystemExit(f"frame not found: {frame_name}")
     origin = client.execute("node.get", {"id": found[0]})["absoluteBounds"]
+    height = origin["height"]
     nodes = list(layers(client, found[0]))
 
     def bounds(source) -> tuple[float, float, float, float]:
@@ -102,8 +110,8 @@ def screen_hotspots(client: FigCraftClient, sid: str, frame_name: str) -> list[d
         spots.append({"r": [x, y, w, h], "to": target, "label": name})
     if sid not in NO_DOCK:
         for index, (name, target) in enumerate(DOCK.items()):
-            spots.append({"r": [24 + index * 85.5, 756, 85.5, 64], "to": target, "label": name})
-    return spots
+            spots.append({"r": [24 + index * 85.5, height - 88, 85.5, 64], "to": target, "label": name})
+    return spots, height
 
 
 TEMPLATE = """<!DOCTYPE html>
@@ -126,9 +134,11 @@ TEMPLATE = """<!DOCTYPE html>
                       padding: 7px 12px; font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; }
   nav button[aria-current="true"], .tool[aria-pressed="true"] { background: linear-gradient(90deg, #186060, #0C234D); color: #fff; }
   /* Fits the window height; the 390:844 ratio is the design frame. */
-  #phone { position: relative; width: min(390px, 100%, calc((100vh - 32px) * 390 / 844)); min-width: 300px; }
+  #phone { width: min(390px, 100%, calc((100vh - 32px) * 390 / 844)); min-width: 300px; aspect-ratio: 390 / 844;
+           overflow: hidden auto; border-radius: 32px; scrollbar-width: none; }
+  #page { position: relative; }
   #phone img { display: block; width: 100%; }
-  .spot { position: absolute; border: 0; background: transparent; cursor: pointer; border-radius: 12px; padding: 0; }
+  .spot { position: absolute; display: block; border: 0; background: transparent; cursor: pointer; border-radius: 12px; padding: 0; }
   .spot:focus-visible, .show .spot { outline: 2px dashed #186060; background: rgba(24,96,96,.18); }
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #14395A; color: #fff;
            padding: 12px 18px; border-radius: 999px; max-width: 90vw; }
@@ -141,7 +151,7 @@ TEMPLATE = """<!DOCTYPE html>
 </style>
 </head>
 <body>
-<main id="phone"><img id="screen" alt=""><div id="fx"></div><div id="spots"></div></main>
+<main id="phone"><div id="page"><img id="screen" alt=""><div id="fx"></div><div id="spots"></div></div></main>
 <aside>
   <h1>BreathSafe v3</h1>
   <p>Prototipe klik dari draf desain. Semua data simulasi; tidak ada login atau pengiriman sungguhan.</p>
@@ -153,7 +163,8 @@ TEMPLATE = """<!DOCTYPE html>
     <li>Welcome, Onboarding, lalu Mulai Shift.</li>
     <li>Tombol menu (kiri atas) membuka menu geser.</li>
     <li>Ketuk kartu angka untuk ganti band. Di merah, tunggu 4 detik (meniru berhenti aman).</li>
-    <li>Akhiri Shift, Bagikan, Masuk dengan Google.</li>
+    <li>Akhiri Shift, gulir ringkasan, Tampilkan peta, Buka di Maps.</li>
+    <li>Riwayat, Lihat lokasi. Bagikan, Masuk dengan Google.</li>
   </ul>
   <p>Saat memberi masukan, sebutkan nomor layarnya.</p>
 </aside>
@@ -161,7 +172,7 @@ TEMPLATE = """<!DOCTYPE html>
 <script>
 const DATA = __DATA__;
 const $ = id => document.getElementById(id);
-let loggedIn = false, prompted = false, promptTimer, splashTimer, toastTimer, current = "s02", beforeMenu = "s02";
+let loggedIn = false, prompted = false, promptTimer, splashTimer, toastTimer, current = "s02", beforeMenu = "s02", mapAllowed = false, scrollTo_ = 0;
 
 function toast(text) {
   $("toast").textContent = text;
@@ -173,6 +184,9 @@ function go(target) {
   if (target.startsWith("toast:")) return toast(target.slice(6));
   if (target === "logout") { loggedIn = false; target = "s09a"; }
   if (target === "back") target = beforeMenu;
+  [target, scrollTo_ = 0] = target.split("@");
+  if (target === "mapoff") { mapAllowed = false; target = "s07"; }
+  else if (target === "s07" && mapAllowed) target = "s07m";  // the consent is remembered
   if (target === "s12" && current !== "s12") beforeMenu = current;
   if (target === "community") target = loggedIn ? "s09" : "s09a";
   if (location.hash === "#" + target) render(); else location.hash = target;
@@ -183,18 +197,24 @@ function render() {
   current = id;
   const screen = DATA[id];
   if (id === "s09") loggedIn = true;
+  if (id === "s07m") mapAllowed = true;
   $("screen").src = screen.img;
   $("screen").alt = "Layar " + screen.title;
+  $("screen").style.aspectRatio = `390 / ${screen.h}`;
   $("spots").replaceChildren(...screen.spots.map(spot => {
     const [x, y, w, h] = spot.r;
-    const button = document.createElement("button");
+    const link = spot.to.startsWith("https://");
+    const button = document.createElement(link ? "a" : "button");
+    if (link) Object.assign(button, { href: spot.to, target: "_blank", rel: "noopener" });
     button.className = "spot";
     button.setAttribute("aria-label", spot.label);
     button.title = spot.label;
-    button.style.cssText = `left:${x / 3.9}%;top:${y / 8.44}%;width:${w / 3.9}%;height:${h / 8.44}%`;
-    button.onclick = () => go(spot.to);
+    button.style.cssText = `left:${x / 3.9}%;top:${100 * y / screen.h}%;width:${w / 3.9}%;height:${100 * h / screen.h}%`;
+    if (!link) button.onclick = () => go(spot.to);
     return button;
   }));
+  $("phone").scrollTop = scrollTo_ * $("phone").clientWidth / 390;
+  scrollTo_ = 0;
   for (const item of $("list").children) item.setAttribute("aria-current", item.dataset.id === id);
 
   // A new element each time restarts the CSS animation.
@@ -218,7 +238,7 @@ for (const [id, screen] of Object.entries(DATA)) {
   $("list").append(item);
 }
 $("reveal").onclick = () => $("reveal").setAttribute("aria-pressed", $("phone").classList.toggle("show"));
-$("restart").onclick = () => { loggedIn = false; prompted = false; go("s0w"); };
+$("restart").onclick = () => { loggedIn = false; prompted = false; mapAllowed = false; go("s0w"); };
 addEventListener("hashchange", render);
 render();
 </script>
@@ -232,8 +252,8 @@ def main() -> None:
     with FigCraftClient() as client:
         for sid, (slug, frame_name, title) in SCREENS.items():
             png = base64.b64encode((EXPORT_DIR / f"{slug}.png").read_bytes()).decode()
-            spots = screen_hotspots(client, sid, frame_name) if sid != "s00" else []
-            data[sid] = {"title": title, "img": f"data:image/png;base64,{png}", "spots": spots}
+            spots, height = screen_hotspots(client, sid, frame_name) if sid != "s00" else ([], 844)
+            data[sid] = {"title": title, "h": height, "img": f"data:image/png;base64,{png}", "spots": spots}
     OUT.write_text(TEMPLATE.replace("__DATA__", json.dumps(data)), encoding="utf-8")
     print(f"{OUT.name}: {len(data)} screens, {sum(len(s['spots']) for s in data.values())} hotspots, "
           f"{OUT.stat().st_size // 1024} KB")

@@ -73,15 +73,18 @@ Teks di atas warna band selalu `ink`.
 | 04 | Pantau: kuning | idem |
 | 05 | Pantau: merah | idem |
 | 06 | Prompt cek masker | Overlay penuh, satu tombol tutup |
-| 07 | Ringkasan shift | Grafik PM2.5 per waktu, durasi per band, hotspot |
-| 08 | Riwayat | Daftar shift |
+| 07 | Ringkasan shift (bisa digulir) | Grafik PM2.5, **lokasi puncak** (lintang, bujur, Tampilkan peta, Buka di Maps), durasi per band, hotspot |
+| 07b | Ringkasan, peta dimuat | Peta Google di kartu lokasi, Matikan peta |
+| 08 | Riwayat | Daftar shift; koordinat puncak dan "Lihat lokasi", atau "Lokasi tidak direkam" |
 | 09a | Komunitas: belum login | Penjelasan login opsional, Masuk dengan Google, gabung kode atau buat basecamp |
 | 09 | Bagikan | Login Google, kode basecamp, pratinjau data, setuju |
 | 10 | Koordinator | Heatmap jam × band, area, status "data belum cukup" |
 | 11 | Pengaturan | Sumber data, izin, hapus data, akun, privasi |
 | 12 | Menu geser | Logo dan navigasi samping |
 
-Lokasi ditampilkan sebagai "Area A/B/…" + koordinat sel, **bukan nama jalan** (tanpa reverse geocoding pihak ketiga, NF-08).
+Hotspot dan komunitas ditampilkan sebagai "Area A/B/…" + koordinat sel, **bukan nama jalan** (tanpa reverse geocoding). Koordinat tepat hanya untuk lokasi puncak milik rider sendiri.
+
+Peta di desain hanyalah gambar contoh; aplikasi memakai Google Maps Embed.
 
 Dock (rider): **Pantau · Riwayat · Komunitas · Pengaturan**.
 

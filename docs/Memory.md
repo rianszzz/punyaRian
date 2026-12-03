@@ -30,6 +30,7 @@ Urutan baca: `Memory.md` → `Tasks.md` → `Requirements.md` → `Architecture.
 - Desain **baru** di FigCraft desktop (bukan plugin Figma, bukan melanjutkan v2).
 - History lama repo dibiarkan; hanya commit baru yang harus atas nama rianszzz.
 - agy CLI berperan sebagai rekan kerja.
+- 4 Des 2026: satu lokasi puncak PM2.5 per shift; peta Google (Maps Embed API) dimuat **setelah diketuk**; key peta publik dan wajib dibatasi.
 
 ## Catatan alat
 

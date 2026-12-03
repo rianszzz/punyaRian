@@ -25,6 +25,15 @@ Catatan: koefisien F-02 harus dicocokkan dengan paper aslinya sebelum rilis, dan
 | F-14 | Hotspot rute: sel grid ±200 m dengan rata-rata tertinggi **[Asumsi]** | Unit test pengelompokan |
 | F-15 | Hapus satu shift atau semua data | Data hilang dari IndexedDB |
 
+### Lokasi puncak
+| ID | Requirement | Kriteria terima |
+| --- | --- | --- |
+| F-16 | Satu lokasi puncak per shift: menit dengan rata-rata 1-menit PM2.5 tertinggi (jika seri, yang pertama). Simpan nilai, waktu, lintang, bujur | Unit test: seri, tanpa lokasi, shift kosong |
+| F-17 | Ringkasan menampilkan lintang dan bujur (5 desimal). Tanpa lokasi: "Lokasi tidak direkam" | Cocok dengan data uji |
+| F-18 | Peta Google (Maps Embed API) **baru dimuat setelah "Tampilkan peta"**, dengan keterangan koordinat dikirim ke Google. Pilihan diingat dan bisa dicabut ("Matikan peta"). Offline: pesan "Peta butuh internet" | Sebelum persetujuan tidak ada request ke Google (cek jaringan) |
+| F-19 | "Buka di Maps": `https://www.google.com/maps/search/?api=1&query=<lat>,<lon>` | Membuka aplikasi Maps di Android |
+| F-19a | Tiap shift di riwayat bisa dibuka lokasinya ("Lihat lokasi" menuju kartu lokasi di ringkasan shift itu) | E2E |
+
 ### Prompt cek masker
 | ID | Requirement |
 | --- | --- |
@@ -58,10 +67,10 @@ Catatan: koefisien F-02 harus dicocokkan dengan paper aslinya sebelum rilis, dan
 | ID | Requirement |
 | --- | --- |
 | NF-01 | PWA installable dan jalan offline di Android Chrome |
-| NF-02 | **Tidak ada secret di frontend** (bundle, env `VITE_*`, repo). Semua credential hanya di server |
+| NF-02 | **Tidak ada secret di frontend** (bundle, env `VITE_*`, repo). Semua credential rahasia hanya di server. Satu-satunya key di frontend: Maps Embed API key, pengenal publik yang **wajib** dibatasi ke domain aplikasi (HTTP referrer) dan ke Maps Embed API saja |
 | NF-03 | Sesi memakai cookie `httpOnly`, `Secure` (produksi), `SameSite=Lax`; token Google tidak pernah sampai ke browser |
 | NF-04 | Semua input API divalidasi di server; cek otorisasi di server; rate limit pada endpoint tulis |
 | NF-05 | Band tidak hanya dibedakan warna: selalu ada teks dan ikon; kontras WCAG AA; target sentuh ≥48 px |
 | NF-06 | Band terbaca ≤2 detik (uji rider) |
 | NF-07 | TypeScript strict; logika domain murni dan teruji |
-| NF-08 | Tidak ada pelacak atau peta pihak ketiga yang menerima lokasi |
+| NF-08 | Tidak ada pelacak. Lokasi hanya sampai ke pihak ketiga (Google) atas tindakan rider: "Tampilkan peta" yang diingat (F-18) atau "Buka di Maps" (F-19) |

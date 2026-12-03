@@ -29,6 +29,8 @@ Task selesai hanya jika kriteria terima lulus dan test dijalankan.
 - [ ] T-33 Token dan komponen `ui/` dari desain · *agen UI*
 - [ ] T-34 Layar Pantau + prompt masker (F-05, F-21..F-26) · *agen UI*
 - [ ] T-35 Ringkasan, hotspot, riwayat (F-13, F-14) · *agen UI*
+- [ ] T-37 Lokasi puncak, peta dengan persetujuan, buka di Maps (F-16..F-19a) · *agen Domain + UI* · test: tanpa request ke Google sebelum setuju
+- [ ] T-38 Rian membuat Maps Embed API key (billing aktif, batasi referrer + API) · *Rian*
 - [ ] T-36 Onboarding dan pengaturan (F-12, F-15) · *agen UI*
 
 ## Fase 4 — Akun dan komunitas

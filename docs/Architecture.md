@@ -77,9 +77,9 @@ type Feed = { start(onReading: (r: Reading) => void): () => void }; // mengembal
 ## Model data
 
 **HP (IndexedDB)**
-- `shifts`: id, startedAt, endedAt, simulated
+- `shifts`: id, startedAt, endedAt, simulated, peak `{t, pm25, lat?, lon?}`
 - `minutes`: shiftId, t, pm25Raw, pm25, pm10, temp, rh, band, lat?, lon?
-- `consent`: location, share, waktu persetujuan
+- `consent`: location, share, map, waktu persetujuan
 
 **Server (SQLite)**
 - tabel `better-auth`: user, session, account
@@ -102,10 +102,16 @@ type Feed = { start(onReading: (r: Reading) => void): () => void }; // mengembal
 | GET | `/api/basecamps/:id/summary` | koordinator basecamp itu |
 | DELETE | `/api/me` | pemilik |
 
+## Peta (Google Maps)
+
+- Iframe `https://www.google.com/maps/embed/v1/place?key=…&q=<lat>,<lon>`, dibuat hanya setelah `consent.map`.
+- Key: `VITE_GOOGLE_MAPS_EMBED_KEY`. Publik secara desain (terlihat di browser), jadi **wajib** dibatasi ke HTTP referrer aplikasi dan ke Maps Embed API saja. Jangan pakai key ini untuk API lain.
+- CSP: `frame-src https://www.google.com`. Service worker tidak meng-cache peta.
+
 ## Keamanan
 
 - Secret server: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `CONTRIB_SECRET`, hanya di `backend/.env` (git-ignored) atau secret store hosting.
-- Variabel `VITE_*` masuk ke bundle publik: **jangan pernah** berisi secret.
+- Variabel `VITE_*` masuk ke bundle publik: **jangan pernah** berisi secret (Maps Embed key di atas bukan secret, tetapi harus dibatasi).
 - Frontend dan API satu origin (proxy Vite saat dev, reverse proxy saat produksi) sehingga cookie first-party dan tanpa CORS terbuka.
 - Tolak kontribusi di luar rentang waktu wajar; batas ukuran payload; rate limit.
 - Risiko diterima untuk demo: akun palsu bisa menembus ambang 3 kontributor. Untuk pilot, koordinator menyetujui anggota.

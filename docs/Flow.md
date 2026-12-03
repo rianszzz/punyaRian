@@ -49,6 +49,20 @@ stateDiagram-v2
 Kecepatan tidak tersedia atau izin ditolak: tidak pernah masuk `Prompt`.
 Rider mulai bergerak saat prompt tampil: prompt disembunyikan. **[Asumsi]**
 
+## 3a. Lokasi puncak dan peta
+
+```mermaid
+flowchart TD
+  A[Buka ringkasan atau Lihat lokasi] --> B{Lokasi puncak ada?}
+  B -- tidak --> N[Lokasi tidak direkam]
+  B -- ya --> C[Tampilkan lintang dan bujur]
+  C --> D{Sudah setuju peta?}
+  D -- ya --> M[Muat Google Maps]
+  D -- belum --> T[Tombol Tampilkan peta] -- ketuk --> M
+  M -- Matikan peta --> T
+  C --> O[Buka di Maps] --> G[Aplikasi Google Maps]
+```
+
 ## 4. Login Google (server-side)
 
 ```mermaid
