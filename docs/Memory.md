@@ -37,7 +37,7 @@ Urutan baca: `Memory.md` → `Tasks.md` → `Requirements.md` → `Architecture.
 - FigCraft desktop: `/Applications/FigCraft.app/Contents/MacOS/FigCraft --control 7979 [file]`; TCP `127.0.0.1:7979`, satu JSON per baris `{"id","method","params"}`; mulai dari `engine.commands`.
 - agy non-interaktif: `agy -p "<prompt>" --print-timeout 10m`.
 
-- Logo resmi: `assets/breathsafe.png` (jangan diubah); yang dipakai desain: `assets/breathsafe-clean.png`. SVG lama dihapus Rian.
+- Logo resmi: `assets/breathsafe.png` (jangan diubah); yang dipakai desain: `assets/breathsafe-clean.png` (terang) dan `assets/breathsafe-clean-dark.png` (mode gelap). SVG lama dihapus Rian.
 - Bangun ulang desain: tutup dokumen di FigCraft, `python3 -B design/build.py`, lalu `python3 -B design/prototype.py`.
 - Tautan prototipe desain dibagikan langsung ke tim (tidak dicatat di repo).
 - Jangan menyentuh FigCraft saat `build.py` berjalan (±1–2 menit per tema).

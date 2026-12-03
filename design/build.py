@@ -22,6 +22,7 @@ DESIGN_DIR = Path(__file__).resolve().parent
 FIGCRAFT_PATH = DESIGN_DIR / "BreathSafe-v3.figcraft"
 EXPORT_DIR = DESIGN_DIR / "export"
 LOGO_PATH = DESIGN_DIR.parent / "assets" / "breathsafe-clean.png"
+LOGO_DARK_PATH = LOGO_PATH.with_name("breathsafe-clean-dark.png")  # same size, lifted lightness
 LOGO_RATIO = 623 / 720  # width / height of that file
 
 FRAME_W = 390
@@ -812,7 +813,7 @@ def draw_status_bar(
 def place_logo(client: FigCraftClient, parent: str, x: float, y: float, height: float) -> int:
     """Official logo (transparent PNG), scaled to `height`."""
     return _node_id(client.execute("file.placeImage", {
-        "path": str(LOGO_PATH), "parent": parent, "x": x, "y": y,
+        "path": str(LOGO_DARK_PATH if IS_DARK else LOGO_PATH), "parent": parent, "x": x, "y": y,
         "width": round(height * LOGO_RATIO, 2), "height": height, "name": "logo-breathsafe"}))
 
 

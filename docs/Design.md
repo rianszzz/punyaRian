@@ -61,7 +61,7 @@ Awalnya mengikuti HP (`prefers-color-scheme`); bisa dipaksa lewat **Tampilan: Te
 
 - Warna band **sama** di kedua tema; teks di atasnya tetap gelap. Isi di atas warna band atau di atas tombol/dock brand tidak diwarnai ulang.
 - Ikon band di kartu gelap: bentuk berwarna band, tanda gelap.
-- Logo tampil langsung di latar gelap, **tanpa alas putih**; warna logo resmi tidak diubah.
+- Logo tampil langsung di latar gelap, **tanpa alas putih**, memakai varian terang `assets/breathsafe-clean-dark.png` (hue sama; lightness HLS = 0,36 + 0,5 × asli; saturasi × 0,85). Disetujui Rian 4 Des 2026. Mode terang tetap logo resmi.
 - Ekspor gelap: `design/export/dark/`. Lembar token hanya versi terang.
 
 ## Logo, welcome, dan menu geser
