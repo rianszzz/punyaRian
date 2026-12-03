@@ -1,6 +1,6 @@
 # Design (UI/UX)
 
-Referensi tata letak: `reference/UI:UX.jpg`. Warna dan karakter brand: logo resmi `assets/breathsafe.svg`. Desain baru dibuat di **FigCraft desktop**. Kode UI baru ditulis setelah desain disetujui Rian.
+Referensi tata letak: `reference/UI:UX.jpg`. Warna dan karakter brand: logo resmi `assets/breathsafe.png`. Desain baru dibuat di **FigCraft desktop**. Kode UI baru ditulis setelah desain disetujui Rian.
 
 File: `design/BreathSafe-v3.figcraft`, ekspor PNG di `design/export/`. Dibangun ulang dengan `design/build.py` (FigCraft harus jalan dengan `--control 7979 --automation-write-root design/`).
 
