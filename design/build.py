@@ -21,7 +21,8 @@ PORT = 7979
 DESIGN_DIR = Path(__file__).resolve().parent
 FIGCRAFT_PATH = DESIGN_DIR / "BreathSafe-v3.figcraft"
 EXPORT_DIR = DESIGN_DIR / "export"
-LOGO_PATH = DESIGN_DIR.parent / "assets" / "breathsafe-clean.svg"
+LOGO_PATH = DESIGN_DIR.parent / "assets" / "breathsafe-clean.png"
+LOGO_RATIO = 623 / 720  # width / height of that file
 
 FRAME_W = 390
 FRAME_H = 844
@@ -40,9 +41,10 @@ TOKENS = {
     "aqua": "#B5D9DC",
     "mist": "#D3E4EC",
     # Logo colours. Leaf stays inside the logo so it is never read as band green.
-    "brand-navy": "#184860",
+    "brand-navy": "#14395A",
     "brand-teal": "#186060",
-    "brand-leaf": "#307860",
+    "brand-deep": "#0C234D",
+    "brand-leaf": "#68A365",
     "band-green": "#7BD88F",
     "band-yellow": "#FFD54A",
     "band-red": "#FF6B6B",
@@ -804,16 +806,10 @@ def draw_status_bar(
 
 
 def place_logo(client: FigCraftClient, parent: str, x: float, y: float, height: float) -> int:
-    """Official logo as editable vectors, scaled to `height` (width follows the SVG)."""
-    logo = _node_id(client.execute("file.import", {"path": str(LOGO_PATH), "x": 0, "y": 0}))
-    art = client.execute("node.get", {"id": logo, "outline": True})["children"][0]["id"]
-    size = client.execute("node.get", {"id": logo})
-    client.execute("node.set", {"id": art, "constraints": {"horizontal": "scale", "vertical": "scale"}})
-    client.execute("node.set", {"id": logo, "width": round(size["width"] * height / size["height"], 2),
-                                "height": height, "fill": "none", "name": "logo-breathsafe"})
-    client.execute("node.reparent", {"ids": [logo], "parent": parent})
-    client.execute("node.set", {"id": logo, "x": x, "y": y})
-    return logo
+    """Official logo (transparent PNG), scaled to `height`."""
+    return _node_id(client.execute("file.placeImage", {
+        "path": str(LOGO_PATH), "parent": parent, "x": x, "y": y,
+        "width": round(height * LOGO_RATIO, 2), "height": height, "name": "logo-breathsafe"}))
 
 
 def draw_menu_button(client: FigCraftClient, parent: str, x: float, y: float) -> None:
@@ -2262,6 +2258,21 @@ def apply_concentric_radius(client: FigCraftClient, screen_id: int, dry_run: boo
     return changes
 
 
+def apply_brand_gradient(client: FigCraftClient, screen_id: int) -> None:
+    """The logo's teal-to-deep-navy gradient on every navy surface, and a soft tint on the heroes."""
+    for box in _rounded_boxes(client, screen_id):
+        fills = box.get("fills") or []
+        colour = fills[0].get("color") if fills else None
+        if isinstance(colour, str) and colour.upper() == TOKENS["brand-navy"]:
+            stops, start, end = [TOKENS["brand-teal"], TOKENS["brand-deep"]], [0, 0.5], [1, 0.5]
+        elif box["name"] in ("onboarding-hero", "standby-hero"):
+            stops, start, end = [TOKENS["aqua"], TOKENS["mist"]], [0.5, 0], [0.5, 1]
+        else:
+            continue
+        client.execute("node.set", {"id": box["id"], "fills": [
+            {"type": "linearGradient", "stops": stops, "from": start, "to": end}]})
+
+
 def main() -> None:
     EXPORT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -2344,6 +2355,7 @@ def main() -> None:
             gx, gy = grid_pos(idx)
             fid = builder(gx, gy)
             apply_concentric_radius(client, fid)
+            apply_brand_gradient(client, fid)
             frames_to_export.append((slug, fid))
 
         client.execute(

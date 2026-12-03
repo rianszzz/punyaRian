@@ -122,15 +122,15 @@ TEMPLATE = """<!DOCTYPE html>
   p, li { margin: 4px 0; color: #4A5F66; }
   ul { padding-left: 18px; }
   nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
-  nav button, .tool { border: 1.5px solid #184860; background: #fff; color: #184860; border-radius: 999px;
+  nav button, .tool { border: 1.5px solid #14395A; background: #fff; color: #14395A; border-radius: 999px;
                       padding: 7px 12px; font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; }
-  nav button[aria-current="true"], .tool[aria-pressed="true"] { background: #184860; color: #fff; }
+  nav button[aria-current="true"], .tool[aria-pressed="true"] { background: linear-gradient(90deg, #186060, #0C234D); color: #fff; }
   /* Fits the window height; the 390:844 ratio is the design frame. */
   #phone { position: relative; width: min(390px, 100%, calc((100vh - 32px) * 390 / 844)); min-width: 300px; }
   #phone img { display: block; width: 100%; }
   .spot { position: absolute; border: 0; background: transparent; cursor: pointer; border-radius: 12px; padding: 0; }
   .spot:focus-visible, .show .spot { outline: 2px dashed #186060; background: rgba(24,96,96,.18); }
-  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #184860; color: #fff;
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #14395A; color: #fff;
            padding: 12px 18px; border-radius: 999px; max-width: 90vw; }
   #toast:empty { display: none; }
   /* Splash: a canvas-coloured cover is clipped away left to right, revealing the logo and name. */

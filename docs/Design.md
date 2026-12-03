@@ -22,9 +22,10 @@ Hijau/kuning/merah berarti paparan, jadi **tidak boleh jadi dekorasi**. Dekorasi
 | `surface` | `#FFFFFF` | kartu |
 | `ink` | `#0F2A36` | teks |
 | `ink-muted` | `#4A5F66` | teks sekunder |
-| `brand-navy` | `#184860` | tombol utama, dock, toggle (dari logo) |
-| `brand-teal` | `#186060` | fokus, aksen (dari logo) |
-| `brand-leaf` | `#307860` | **hanya di dalam logo** |
+| `brand-navy` | `#14395A` | warna solid navy (teks nama); di tombol, dock, toggle dipakai gradasi di bawah |
+| `brand-teal` | `#186060` | awal gradasi, fokus |
+| `brand-deep` | `#0C234D` | akhir gradasi |
+| `brand-leaf` | `#68A365` | **hanya di dalam logo** |
 | `aqua` | `#B5D9DC` | hero standby, item aktif |
 | `mist` | `#D3E4EC` | kartu info |
 | `band-green` | `#7BD88F` | band hijau |
@@ -45,7 +46,8 @@ Teks di atas warna band selalu `ink`.
 
 ## Logo, welcome, dan menu geser
 
-- Logo yang dipakai: `assets/breathsafe-clean.svg` (4 bentuk utama dari file resmi; bintik dan garis neon hasil auto-trace dibuang, file asli tidak diubah). Tepinya masih bergerigi; untuk rilis, minta versi vektor asli.
+- Sumber: `assets/breathsafe.png` (resmi, tidak diubah). Desain memakai `assets/breathsafe-clean.png`: garis neon dan debu piksel dibuang, dipangkas, tinggi 720 px.
+- **Gradasi brand:** `linear-gradient(90deg, #186060, #0C234D)` untuk tombol utama, dock, dan toggle; hero onboarding/standby bergradasi aqua → mist. Teks putih di atas gradasi navy.
 - Logo muncul di welcome screen, menu geser, dan pil onboarding.
 - **Welcome:** logo + nama tersingkap dari kiri ke kanan, 1,2 dtk setelah jeda 0,2 dtk, lalu lanjut otomatis (total ±2,4 dtk). Ketuk untuk melewati. `prefers-reduced-motion`: tanpa animasi.
   CSS: `from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0) }`, easing `cubic-bezier(.65,0,.35,1)`.
