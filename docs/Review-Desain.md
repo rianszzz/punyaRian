@@ -11,7 +11,8 @@
 1. Welcome (animasi logo) → Onboarding → Mulai Shift. Tombol menu kiri atas membuka menu geser.
 2. Ketuk kartu angka untuk ganti hijau → kuning → merah. Di merah, tunggu 4 detik: prompt cek masker muncul sekali per episode.
 3. Akhiri Shift → gulir ringkasan → Tampilkan peta → Buka di Maps (membuka Google Maps sungguhan dengan koordinat contoh). Riwayat → Lihat lokasi. Lalu Bagikan → Masuk dengan Google → Setuju & Kirim.
-4. Dock bawah: Pantau, Riwayat, Komunitas, Pengaturan. Tombol "Tampilkan area klik" menunjukkan apa saja yang bisa diketuk.
+4. Mode gelap: mengikuti HP; ganti lewat tombol "Mode gelap" atau Tampilan di menu geser.
+5. Dock bawah: Pantau, Riwayat, Komunitas, Pengaturan. Tombol "Tampilkan area klik" menunjukkan apa saja yang bisa diketuk.
 
 Prototipe ini berisi gambar layar dengan area klik: tidak bisa mengetik, login dan data hanya simulasi, dan petanya gambar contoh. Aturan desain lengkap ada di `Design.md`.
 

@@ -540,7 +540,7 @@ def draw_band_icon(
             y + (size - dot) / 2,
             dot,
             fill=inner,
-            name="icon-band-circle-dot",
+            name="icon-band-mark",
         )
     elif band == "kuning":
         pts = [(size * 0.5, 0.0), (size, size * 0.9), (0.0, size * 0.9)]
@@ -567,6 +567,7 @@ def draw_band_icon(
             size * 0.28,
             fill=inner,
             radius=bar_w / 2,
+            name="icon-band-mark",
         )
         circle(
             client,
@@ -575,6 +576,7 @@ def draw_band_icon(
             y + size * 0.69,
             bar_w,
             fill=inner,
+            name="icon-band-mark",
         )
     else:
         c = size * 0.2929
@@ -611,6 +613,7 @@ def draw_band_icon(
             size * 0.34,
             fill=inner,
             radius=bar_w / 2,
+            name="icon-band-mark",
         )
         circle(
             client,
@@ -619,6 +622,7 @@ def draw_band_icon(
             y + size * 0.66,
             bar_w,
             fill=inner,
+            name="icon-band-mark",
         )
 
 
@@ -2229,6 +2233,18 @@ def build_12_menu(client: FigCraftClient, fonts: FontContext, gx: float, gy: flo
         rect(client, panel, 16, y, 268, 52, fill=TOKENS["aqua"] if active else TOKENS["surface"], radius=RADIUS_PILL, name=f"btn-nav-{label}")
         draw_icon(client, panel, icon, 36, y + 16, size=20)
         text_node(client, fonts, panel, 68, y + 16, 200, label, size=16, weight="bold" if active else "medium")
+    text_node(client, fonts, panel, 24, 640, 252, "Tampilan", size=14, weight="bold")
+    rect(client, panel, 16, 666, 268, 56, fill=TOKENS["mist"], radius=RADIUS_PILL)
+    for index, label in enumerate(("Terang", "Gelap")):
+        x = 20 + index * 130
+        active = (label == "Gelap") == IS_DARK
+        if active:
+            rect(client, panel, x, 670, 130, 48, fill=TOKENS["brand-navy"], radius=RADIUS_PILL, name=f"btn-tema-{label}")
+        else:
+            rect(client, panel, x, 670, 130, 48, fill=TOKENS["mist"], radius=RADIUS_PILL, name=f"btn-tema-{label}")
+        text_node(client, fonts, panel, x, 684, 130, label, size=14, weight="bold",
+                  color=TOKENS["surface"] if active else TOKENS["ink"], align="center")
+    text_node(client, fonts, panel, 24, 730, 252, "Awalnya mengikuti pengaturan HP", size=13, color=TOKENS["ink-muted"])
     text_node(client, fonts, panel, 24, 774, 252, "Login opsional • Bukan alat medis", size=13, color=TOKENS["ink-muted"])
     return frame_id
 
@@ -2324,6 +2340,116 @@ def apply_brand_gradient(client: FigCraftClient, screen_id: int) -> None:
             {"type": "linearGradient", "stops": stops, "from": start, "to": end}]})
 
 
+# ---------------------------------------------------------------------------
+# Dark mode: recolour a freshly built light screen
+# ---------------------------------------------------------------------------
+
+IS_DARK = False  # set while the dark set is being built
+DARK_OFFSET_Y = 4400  # dark screens sit below the light ones on the canvas
+DARK_INK = "#EAF3F3"
+DARK_SHAPES = {  # light token -> dark value, for surfaces, borders and glyphs
+    TOKENS["canvas"]: "#0B151B", TOKENS["surface"]: "#15232C", TOKENS["aqua"]: "#1E4A52",
+    TOKENS["mist"]: "#1D3341", BORDER_SUBTLE: "#2A3D47", CANVAS_ALT: "#1B2C35", AQUA_SOFT: "#1A3A40",
+    TOKENS["ink"]: DARK_INK, TOKENS["ink-muted"]: "#9FB4BA",
+}
+DARK_TEXT = {TOKENS["ink"]: DARK_INK, TOKENS["ink-muted"]: "#9FB4BA"}  # white text stays white
+DARK_GRADIENT = ["#1F7A78", "#1F4E7A"]  # brighter than the light theme so buttons stand off the canvas
+BAND_FILLS = {TOKENS["band-green"], TOKENS["band-yellow"], TOKENS["band-red"]}
+# On dark cards a band icon carries its band colour (shape) with a dark mark.
+DARK_ICONS = {"icon-band-circle": TOKENS["band-green"], "icon-band-triangle": TOKENS["band-yellow"],
+              "icon-band-octagon": TOKENS["band-red"], "icon-band-mark": "#0B151B"}
+
+
+def _painted(client: FigCraftClient, node_id: int) -> list[dict[str, Any]]:
+    """Every layer below node_id, in paint order."""
+    out: list[dict[str, Any]] = []
+    for child in client.execute("node.get", {"id": node_id, "outline": True}).get("children", []):
+        node = client.execute("node.get", {"id": child["id"]})
+        node["type"] = child["type"]
+        out.append(node)
+        if child["type"] in ("FRAME", "GROUP"):
+            out.extend(_painted(client, child["id"]))
+    return out
+
+
+def _solid(paints: list[dict[str, Any]] | None) -> str | None:
+    colour = paints[0].get("color") if paints else None
+    return colour.upper() if isinstance(colour, str) else None
+
+
+def apply_dark(client: FigCraftClient, screen_id: int) -> None:
+    """Recolour surfaces and text. Anything sitting on a band colour or a brand button keeps its light design."""
+    screen = client.execute("node.get", {"id": screen_id})
+    nodes = _painted(client, screen_id)
+    screen_fill = _solid(screen.get("fills"))
+    if screen_fill not in BAND_FILLS:
+        client.execute("node.set", {"id": screen_id, "fill": DARK_SHAPES.get(screen_fill, screen_fill)})
+
+    boxes: list[dict[str, Any]] = []  # opaque surfaces seen so far, with whether their content is protected
+    tiles = []
+    for node in nodes:
+        a = node["absoluteBounds"]
+        cx, cy = a["x"] + a["width"] / 2, a["y"] + a["height"] / 2
+        if node["name"] == "scrim":
+            client.execute("node.set", {"id": node["id"], "fill": "#000000"})
+            boxes = []  # what is under the scrim does not hold what is drawn above it
+            continue
+        holders = [b for b in boxes
+                   if b["x"] <= cx <= b["x"] + b["w"] and b["y"] <= cy <= b["y"] + b["h"]
+                   and b["w"] * b["h"] >= a["width"] * a["height"]]
+        holder = min(holders, key=lambda b: b["w"] * b["h"]) if holders else None
+        protected = holder["protected"] if holder else screen_fill in BAND_FILLS
+        if node["name"] == "logo-breathsafe":
+            tiles.append((node, holder))
+        fills = node.get("fills")
+        fill = _solid(fills)
+        gradient = bool(fills) and "stops" in fills[0]
+        navy = fill == TOKENS["brand-navy"] or (gradient and node["name"] not in ("onboarding-hero", "standby-hero"))
+
+        if not protected and node["name"] != "status-notch" and node["type"] != "GROUP":
+            change: dict[str, Any] = {}
+            if node["name"] in DARK_ICONS:
+                change["fill"] = DARK_ICONS[node["name"]]
+            elif gradient:
+                stops = DARK_GRADIENT if navy else [DARK_SHAPES[TOKENS["aqua"]], DARK_SHAPES[TOKENS["surface"]]]
+                start, end = ([0, 0.5], [1, 0.5]) if navy else ([0.5, 0], [0.5, 1])
+                change["fills"] = [{"type": "linearGradient", "stops": stops, "from": start, "to": end}]
+            elif node["type"] == "TEXT":
+                if fill == TOKENS["brand-navy"]:
+                    change["fill"] = DARK_INK
+                elif fill in DARK_TEXT:
+                    change["fill"] = DARK_TEXT[fill]
+            elif fill in DARK_SHAPES:
+                change["fill"] = DARK_SHAPES[fill]
+            stroke = _solid(node.get("strokes"))
+            if stroke in DARK_SHAPES:
+                change["stroke"] = DARK_SHAPES[stroke]
+            if change:
+                client.execute("node.set", {"id": node["id"], **change})
+
+        opacity = node.get("opacity")
+        if node["type"] in ("RECTANGLE", "FRAME", "ELLIPSE") and (fill or gradient) and (opacity is None or opacity >= 0.9):
+            boxes.append({"x": a["x"], "y": a["y"], "w": a["width"], "h": a["height"], "id": node["id"],
+                          "protected": protected or fill in BAND_FILLS or (navy and node["type"] != "TEXT")})
+
+    # The logo's navy end disappears on a dark canvas: give it a light tile (official colours stay).
+    for logo, holder in tiles:
+        parent = client.execute("node.find", {"name": "menu-drawer"})["ids"]
+        in_drawer = logo["height"] == 56
+        if holder and holder["h"] <= 48:  # onboarding pill: keep the whole pill light
+            client.execute("node.set", {"id": holder["id"], "fill": TOKENS["canvas"]})
+            for node in nodes:
+                a = node["absoluteBounds"]
+                if node["type"] == "TEXT" and node.get("characters") == "BreathSafe" and abs(a["y"] - holder["y"]) < 20:
+                    client.execute("node.set", {"id": node["id"], "fill": TOKENS["ink"]})
+            continue
+        pad = 8 if in_drawer else 16
+        target = parent[-1] if in_drawer and parent else screen_id
+        tile = rect(client, target, logo["x"] - pad, logo["y"] - pad, logo["width"] + 2 * pad, logo["height"] + 2 * pad,
+                    fill=TOKENS["canvas"], radius=16 if in_drawer else RADIUS_CARD, name="logo-tile")
+        client.execute("node.reparent", {"ids": [logo["id"]], "parent": target})  # back on top of the tile
+
+
 def main() -> None:
     EXPORT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -2403,18 +2529,33 @@ def main() -> None:
             ("12-menu-geser", lambda x, y: build_12_menu(client, fonts, x, y)),
         ]
 
-        cell = tall = 0
-        for slug, builder in builders:
-            if slug.startswith("07"):  # tall screens get their own column beside the grid
-                gx, gy = (GRID_COLS + tall) * (FRAME_W + GRID_GAP_X), 0
-                tall += 1
-            else:
-                gx, gy = grid_pos(cell)
-                cell += 1
-            fid = builder(gx, gy)
-            apply_concentric_radius(client, fid)
-            apply_brand_gradient(client, fid)
-            frames_to_export.append((slug, fid))
+        global IS_DARK
+        for dark in (False, True):
+            IS_DARK = dark
+            cell = tall = 0
+            for slug, builder in builders:
+                if dark and slug.startswith("00-"):  # the token sheet documents the light values
+                    continue
+                if slug.startswith("07"):  # tall screens get their own column beside the grid
+                    gx, gy = (GRID_COLS + tall) * (FRAME_W + GRID_GAP_X), 0
+                    tall += 1
+                else:
+                    gx, gy = grid_pos(cell)
+                    cell += 1
+                fid = builder(gx, gy + (DARK_OFFSET_Y if dark else 0))
+                apply_concentric_radius(client, fid)
+                apply_brand_gradient(client, fid)
+                if dark:
+                    apply_dark(client, fid)
+                    name = client.execute("node.get", {"id": fid})["name"]
+                    client.execute("node.set", {"id": fid, "name": f"Gelap · {name}"})
+                frames_to_export.append((f"dark/{slug}" if dark else slug, fid))
+        IS_DARK = False
+        (EXPORT_DIR / "dark").mkdir(exist_ok=True)
+        # Welcome and side menu must have their light logo tile, or the logo vanishes into the dark canvas.
+        tiles = client.execute("node.find", {"name": "logo-tile", "limit": 10})["total"]
+        if tiles != 2:
+            raise FigCraftError(f"expected 2 logo tiles in the dark set, found {tiles}; rebuild")
 
         client.execute(
             "file.save",

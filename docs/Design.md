@@ -42,7 +42,27 @@ Teks di atas warna band selalu `ink`.
   - "Radius luar" pil = setengah tingginya.
   - Pengecualian: layar (bingkai HP), lingkaran/elips, dan glyph ikon < 20 px.
 - Frame desain: 390 × 844.
-- Mode gelap: tidak di iterasi pertama.
+- Mode gelap: lihat bagian di bawah.
+
+## Mode gelap
+
+Awalnya mengikuti HP (`prefers-color-scheme`); bisa dipaksa lewat **Tampilan: Terang / Gelap** di menu geser, pilihan disimpan di HP.
+
+| Token | Gelap |
+| --- | --- |
+| `canvas` | `#0B151B` |
+| `surface` | `#15232C` |
+| `ink` | `#EAF3F3` |
+| `ink-muted` | `#9FB4BA` |
+| `aqua` | `#1E4A52` |
+| `mist` | `#1D3341` |
+| border | `#2A3D47` |
+| gradasi brand | `#1F7A78` → `#1F4E7A` |
+
+- Warna band **sama** di kedua tema; teks di atasnya tetap gelap. Isi di atas warna band atau di atas tombol/dock brand tidak diwarnai ulang.
+- Ikon band di kartu gelap: bentuk berwarna band, tanda gelap.
+- Logo di welcome dan menu geser diberi alas terang agar bagian navy terbaca (warna logo resmi tidak diubah).
+- Ekspor gelap: `design/export/dark/`. Lembar token hanya versi terang.
 
 ## Logo, welcome, dan menu geser
 

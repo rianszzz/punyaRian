@@ -8,11 +8,10 @@ come from the design itself. Run after build.py whenever the design changes:
 
 from __future__ import annotations
 
-import base64
 import json
 from pathlib import Path
 
-from build import EXPORT_DIR, FigCraftClient
+from build import FigCraftClient
 
 OUT = Path(__file__).resolve().parent / "prototype.html"
 
@@ -69,7 +68,8 @@ HOTSPOTS: dict[str, list[tuple]] = {
             ("btn-hapus-akun", "toast:Prototipe: akun tidak benar-benar dihapus"),
             ("btn-Hapus Semua", "toast:Prototipe: tidak ada data yang dihapus")],
     "s12": [("btn-nav-Pantau", "s02"), ("btn-nav-Riwayat", "s08"), ("btn-nav-Komunitas", "community"),
-            ("btn-nav-Koordinator", "s10"), ("btn-nav-Pengaturan", "s11"), ((300, 0, 90, 844), "back", "Tutup menu")],
+            ("btn-nav-Koordinator", "s10"), ("btn-nav-Pengaturan", "s11"), ((300, 0, 90, 844), "back", "Tutup menu"),
+            ("btn-tema-Terang", "theme:light", "Tema terang"), ("btn-tema-Gelap", "theme:dark", "Tema gelap")],
     "s00": [],
 }
 DOCK = {"Pantau": "s02", "Riwayat": "s08", "Komunitas": "community", "Pengaturan": "s11"}
@@ -83,10 +83,21 @@ def layers(client: FigCraftClient, node_id: int):
             yield from layers(client, child["id"])
 
 
+def frame_id(client: FigCraftClient, frame_name: str, dark: bool = False) -> int:
+    wanted = f"Gelap · {frame_name}" if dark else frame_name
+    for node_id in client.execute("node.find", {"name": frame_name, "type": "FRAME"})["ids"]:
+        if client.execute("node.get", {"id": node_id})["name"].startswith(wanted):
+            return node_id
+    raise SystemExit(f"frame not found: {wanted}")
+
+
+def image(client: FigCraftClient, node_id: int) -> str:
+    data = client.execute("file.export", {"ids": [node_id], "format": "webp", "scale": 1.5})["data"]
+    return f"data:image/webp;base64,{data}"
+
+
 def screen_hotspots(client: FigCraftClient, sid: str, frame_name: str) -> list[dict]:
-    found = client.execute("node.find", {"name": frame_name, "type": "FRAME"})["ids"]
-    if not found:
-        raise SystemExit(f"frame not found: {frame_name}")
+    found = [frame_id(client, frame_name)]
     origin = client.execute("node.get", {"id": found[0]})["absoluteBounds"]
     height = origin["height"]
     nodes = list(layers(client, found[0]))
@@ -122,6 +133,7 @@ TEMPLATE = """<!DOCTYPE html>
 <title>BreathSafe Prototype</title>
 <style>
   :root { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; background: #DDE5E4; color: #0F2A36; font: 15px/1.45 Inter, system-ui, sans-serif;
          display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: flex-start; padding: 16px; }
@@ -143,6 +155,11 @@ TEMPLATE = """<!DOCTYPE html>
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #14395A; color: #fff;
            padding: 12px 18px; border-radius: 999px; max-width: 90vw; }
   #toast:empty { display: none; }
+  :root[data-theme="dark"] body { background: #05090C; color: #EAF3F3; }
+  :root[data-theme="dark"] p, :root[data-theme="dark"] li { color: #9FB4BA; }
+  :root[data-theme="dark"] nav button, :root[data-theme="dark"] .tool { background: #15232C; color: #EAF3F3; border-color: #4A6B76; }
+  :root[data-theme="dark"] nav button[aria-current="true"], :root[data-theme="dark"] .tool[aria-pressed="true"] { background: #1F7A78; color: #fff; }
+  :root[data-theme="dark"] #wipe { background: #0B151B; }
   /* Splash: a canvas-coloured cover is clipped away left to right, revealing the logo and name. */
   #wipe { position: absolute; left: 0; width: 100%; top: 28%; height: 40%; background: #F5F8F7;
           pointer-events: none; animation: wipe 1.2s .2s cubic-bezier(.65,0,.35,1) forwards; }
@@ -157,6 +174,7 @@ TEMPLATE = """<!DOCTYPE html>
   <p>Prototipe klik dari draf desain. Semua data simulasi; tidak ada login atau pengiriman sungguhan.</p>
   <button class="tool" id="reveal" aria-pressed="false">Tampilkan area klik</button>
   <button class="tool" id="restart">Mulai ulang</button>
+  <button class="tool" id="theme" aria-pressed="false">Mode gelap</button>
   <nav id="list" aria-label="Daftar layar"></nav>
   <p><b>Coba alur ini:</b></p>
   <ul>
@@ -165,6 +183,7 @@ TEMPLATE = """<!DOCTYPE html>
     <li>Ketuk kartu angka untuk ganti band. Di merah, tunggu 4 detik (meniru berhenti aman).</li>
     <li>Akhiri Shift, gulir ringkasan, Tampilkan peta, Buka di Maps.</li>
     <li>Riwayat, Lihat lokasi. Bagikan, Masuk dengan Google.</li>
+    <li>Mode gelap: tombol di atas, atau Tampilan di menu geser.</li>
   </ul>
   <p>Saat memberi masukan, sebutkan nomor layarnya.</p>
 </aside>
@@ -172,7 +191,7 @@ TEMPLATE = """<!DOCTYPE html>
 <script>
 const DATA = __DATA__;
 const $ = id => document.getElementById(id);
-let loggedIn = false, prompted = false, promptTimer, splashTimer, toastTimer, current = "s02", beforeMenu = "s02", mapAllowed = false, scrollTo_ = 0;
+let loggedIn = false, prompted = false, promptTimer, splashTimer, toastTimer, current = "s02", beforeMenu = "s02", mapAllowed = false, scrollTo_ = 0, dark = matchMedia("(prefers-color-scheme: dark)").matches;
 
 function toast(text) {
   $("toast").textContent = text;
@@ -183,6 +202,7 @@ function toast(text) {
 function go(target) {
   if (target.startsWith("toast:")) return toast(target.slice(6));
   if (target === "logout") { loggedIn = false; target = "s09a"; }
+  if (target.startsWith("theme:")) { dark = target === "theme:dark"; return render(); }
   if (target === "back") target = beforeMenu;
   [target, scrollTo_ = 0] = target.split("@");
   if (target === "mapoff") { mapAllowed = false; target = "s07"; }
@@ -198,7 +218,9 @@ function render() {
   const screen = DATA[id];
   if (id === "s09") loggedIn = true;
   if (id === "s07m") mapAllowed = true;
-  $("screen").src = screen.img;
+  $("screen").src = dark ? screen.dark : screen.img;
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  $("theme").setAttribute("aria-pressed", dark);
   $("screen").alt = "Layar " + screen.title;
   $("screen").style.aspectRatio = `390 / ${screen.h}`;
   $("spots").replaceChildren(...screen.spots.map(spot => {
@@ -239,6 +261,7 @@ for (const [id, screen] of Object.entries(DATA)) {
 }
 $("reveal").onclick = () => $("reveal").setAttribute("aria-pressed", $("phone").classList.toggle("show"));
 $("restart").onclick = () => { loggedIn = false; prompted = false; mapAllowed = false; go("s0w"); };
+$("theme").onclick = () => { dark = !dark; render(); };
 addEventListener("hashchange", render);
 render();
 </script>
@@ -250,10 +273,11 @@ render();
 def main() -> None:
     data = {}
     with FigCraftClient() as client:
-        for sid, (slug, frame_name, title) in SCREENS.items():
-            png = base64.b64encode((EXPORT_DIR / f"{slug}.png").read_bytes()).decode()
+        for sid, (_, frame_name, title) in SCREENS.items():
             spots, height = screen_hotspots(client, sid, frame_name) if sid != "s00" else ([], 844)
-            data[sid] = {"title": title, "h": height, "img": f"data:image/png;base64,{png}", "spots": spots}
+            data[sid] = {"title": title, "h": height, "spots": spots,
+                         "img": image(client, frame_id(client, frame_name)),
+                         "dark": image(client, frame_id(client, frame_name, dark=sid != "s00"))}
     OUT.write_text(TEMPLATE.replace("__DATA__", json.dumps(data)), encoding="utf-8")
     print(f"{OUT.name}: {len(data)} screens, {sum(len(s['spots']) for s in data.values())} hotspots, "
           f"{OUT.stat().st_size // 1024} KB")

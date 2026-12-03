@@ -40,6 +40,7 @@ Urutan baca: `Memory.md` → `Tasks.md` → `Requirements.md` → `Architecture.
 - Logo resmi: `assets/breathsafe.png` (jangan diubah); yang dipakai desain: `assets/breathsafe-clean.png`. SVG lama dihapus Rian.
 - Bangun ulang desain: tutup dokumen di FigCraft, `python3 -B design/build.py`, lalu `python3 -B design/prototype.py`.
 - Tautan prototipe desain dibagikan langsung ke tim (tidak dicatat di repo).
+- Jangan menyentuh FigCraft saat `build.py` berjalan (±1–2 menit per tema).
 
 ## Utang yang harus dilunasi
 
