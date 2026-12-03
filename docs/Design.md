@@ -61,7 +61,7 @@ Awalnya mengikuti HP (`prefers-color-scheme`); bisa dipaksa lewat **Tampilan: Te
 
 - Warna band **sama** di kedua tema; teks di atasnya tetap gelap. Isi di atas warna band atau di atas tombol/dock brand tidak diwarnai ulang.
 - Ikon band di kartu gelap: bentuk berwarna band, tanda gelap.
-- Logo di welcome dan menu geser diberi alas terang agar bagian navy terbaca (warna logo resmi tidak diubah).
+- Logo tampil langsung di latar gelap, **tanpa alas putih**; warna logo resmi tidak diubah.
 - Ekspor gelap: `design/export/dark/`. Lembar token hanya versi terang.
 
 ## Logo, welcome, dan menu geser

@@ -2386,7 +2386,6 @@ def apply_dark(client: FigCraftClient, screen_id: int) -> None:
         client.execute("node.set", {"id": screen_id, "fill": DARK_SHAPES.get(screen_fill, screen_fill)})
 
     boxes: list[dict[str, Any]] = []  # opaque surfaces seen so far, with whether their content is protected
-    tiles = []
     for node in nodes:
         a = node["absoluteBounds"]
         cx, cy = a["x"] + a["width"] / 2, a["y"] + a["height"] / 2
@@ -2399,8 +2398,6 @@ def apply_dark(client: FigCraftClient, screen_id: int) -> None:
                    and b["w"] * b["h"] >= a["width"] * a["height"]]
         holder = min(holders, key=lambda b: b["w"] * b["h"]) if holders else None
         protected = holder["protected"] if holder else screen_fill in BAND_FILLS
-        if node["name"] == "logo-breathsafe":
-            tiles.append((node, holder))
         fills = node.get("fills")
         fill = _solid(fills)
         gradient = bool(fills) and "stops" in fills[0]
@@ -2432,22 +2429,6 @@ def apply_dark(client: FigCraftClient, screen_id: int) -> None:
             boxes.append({"x": a["x"], "y": a["y"], "w": a["width"], "h": a["height"], "id": node["id"],
                           "protected": protected or fill in BAND_FILLS or (navy and node["type"] != "TEXT")})
 
-    # The logo's navy end disappears on a dark canvas: give it a light tile (official colours stay).
-    for logo, holder in tiles:
-        parent = client.execute("node.find", {"name": "menu-drawer"})["ids"]
-        in_drawer = logo["height"] == 56
-        if holder and holder["h"] <= 48:  # onboarding pill: keep the whole pill light
-            client.execute("node.set", {"id": holder["id"], "fill": TOKENS["canvas"]})
-            for node in nodes:
-                a = node["absoluteBounds"]
-                if node["type"] == "TEXT" and node.get("characters") == "BreathSafe" and abs(a["y"] - holder["y"]) < 20:
-                    client.execute("node.set", {"id": node["id"], "fill": TOKENS["ink"]})
-            continue
-        pad = 8 if in_drawer else 16
-        target = parent[-1] if in_drawer and parent else screen_id
-        tile = rect(client, target, logo["x"] - pad, logo["y"] - pad, logo["width"] + 2 * pad, logo["height"] + 2 * pad,
-                    fill=TOKENS["canvas"], radius=16 if in_drawer else RADIUS_CARD, name="logo-tile")
-        client.execute("node.reparent", {"ids": [logo["id"]], "parent": target})  # back on top of the tile
 
 
 def main() -> None:
@@ -2552,10 +2533,6 @@ def main() -> None:
                 frames_to_export.append((f"dark/{slug}" if dark else slug, fid))
         IS_DARK = False
         (EXPORT_DIR / "dark").mkdir(exist_ok=True)
-        # Welcome and side menu must have their light logo tile, or the logo vanishes into the dark canvas.
-        tiles = client.execute("node.find", {"name": "logo-tile", "limit": 10})["total"]
-        if tiles != 2:
-            raise FigCraftError(f"expected 2 logo tiles in the dark set, found {tiles}; rebuild")
 
         client.execute(
             "file.save",
