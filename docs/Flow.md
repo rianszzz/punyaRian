@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart TD
-  A[Buka PWA] --> B{Sudah onboarding?}
+  A[Buka PWA] --> W[Welcome: sapuan logo] --> B{Sudah onboarding?}
   B -- belum --> O[Penjelasan + persetujuan lokasi opsional]
   B -- sudah --> L
   O --> L[Pantau: standby]

@@ -8,7 +8,7 @@
 
 ## Yang bisa dicoba
 
-1. Onboarding → Mulai Shift.
+1. Welcome (animasi logo) → Onboarding → Mulai Shift. Tombol menu kiri atas membuka menu geser.
 2. Ketuk kartu angka untuk ganti hijau → kuning → merah. Di merah, tunggu 4 detik: prompt cek masker muncul sekali per episode.
 3. Akhiri Shift → Bagikan → Masuk dengan Google → Setuju & Kirim.
 4. Dock bawah: Pantau, Riwayat, Komunitas, Pengaturan. Tombol "Tampilkan area klik" menunjukkan apa saja yang bisa diketuk.

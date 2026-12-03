@@ -18,6 +18,7 @@ OUT = Path(__file__).resolve().parent / "prototype.html"
 
 # id -> (export slug, frame name, title)
 SCREENS = {
+    "s0w": ("00w-welcome", "00w Welcome", "Welcome"),
     "s01": ("01-onboarding", "01 Onboarding", "01 Onboarding"),
     "s02": ("02-pantau-standby", "02 Pantau: standby", "02 Standby"),
     "s03": ("03-pantau-hijau", "03 Pantau: hijau", "03 Hijau"),
@@ -30,35 +31,42 @@ SCREENS = {
     "s09": ("09-bagikan", "09 Bagikan", "09 Bagikan"),
     "s10": ("10-koordinator", "10 Koordinator", "10 Koordinator"),
     "s11": ("11-pengaturan", "11 Pengaturan", "11 Pengaturan"),
+    "s12": ("12-menu-geser", "12 Menu geser", "12 Menu"),
     "s00": ("00-token-komponen", "00 Token", "00 Token"),
 }
 
 # Targets: a screen id, "community" (09a or 09 by login state), or "toast:<text>".
+# "back" returns to the screen the side menu was opened from.
 # A source is a layer name prefix / exact text, or a fixed (x, y, w, h) rectangle.
 BACK = (20, 50, 42, 42)
+FULL = (0, 0, 390, 844)
+MENU = ("btn-menu", "s12", "Buka menu")
 HERO = (20, 96, 350, 336)
 HOTSPOTS: dict[str, list[tuple]] = {
+    "s0w": [(FULL, "s01", "Lewati animasi")],
     "s01": [("btn-Aktifkan", "s02"), ("btn-Lewati", "s02")],
-    "s02": [("btn-Mulai Shift", "s03")],
-    "s03": [(HERO, "s04", "Simulasikan band berikutnya"), ("btn-Akhiri", "s07")],
-    "s04": [(HERO, "s05", "Simulasikan band berikutnya"), ("btn-Akhiri", "s07")],
-    "s05": [(HERO, "s03", "Simulasikan band berikutnya"), ("btn-Akhiri", "s07")],
+    "s02": [MENU, ("btn-Mulai Shift", "s03")],
+    "s03": [MENU, (HERO, "s04", "Simulasikan band berikutnya"), ("btn-Akhiri", "s07")],
+    "s04": [MENU, (HERO, "s05", "Simulasikan band berikutnya"), ("btn-Akhiri", "s07")],
+    "s05": [MENU, (HERO, "s03", "Simulasikan band berikutnya"), ("btn-Akhiri", "s07")],
     "s06": [("btn-tutup", "s05")],
     "s07": [(BACK, "s08", "Kembali"), ("btn-Bagikan", "community"), ("btn-Selesai", "s02")],
-    "s08": [((20, 230, 350, 141), "s07", "Shift hari ini"),
+    "s08": [MENU, ((20, 230, 350, 141), "s07", "Shift hari ini"),
             ((20, 385, 350, 141), "s07", "Shift kemarin"),
             ((20, 539, 350, 141), "s07", "Shift 1 Desember")],
-    "s09a": [("btn-masuk-google", "s09"), ("btn-gabung-kode", "s09"), ("btn-Buat Basecamp", "s10")],
+    "s09a": [MENU, ("btn-masuk-google", "s09"), ("btn-gabung-kode", "s09"), ("btn-Buat Basecamp", "s10")],
     "s09": [(BACK, "s07", "Kembali"),
             ("btn-Setuju", "toast:Terkirim (simulasi, tidak ada data yang dikirim)")],
-    "s10": [],
-    "s11": [("Keluar", "logout"),
+    "s10": [MENU],
+    "s11": [MENU, ("Keluar", "logout"),
             ("btn-hapus-akun", "toast:Prototipe: akun tidak benar-benar dihapus"),
             ("btn-Hapus Semua", "toast:Prototipe: tidak ada data yang dihapus")],
+    "s12": [("btn-nav-Pantau", "s02"), ("btn-nav-Riwayat", "s08"), ("btn-nav-Komunitas", "community"),
+            ("btn-nav-Koordinator", "s10"), ("btn-nav-Pengaturan", "s11"), ((300, 0, 90, 844), "back", "Tutup menu")],
     "s00": [],
 }
 DOCK = {"Pantau": "s02", "Riwayat": "s08", "Komunitas": "community", "Pengaturan": "s11"}
-NO_DOCK = {"s00", "s01", "s06"}
+NO_DOCK = {"s00", "s0w", "s01", "s06", "s12"}
 
 
 def layers(client: FigCraftClient, node_id: int):
@@ -107,28 +115,33 @@ TEMPLATE = """<!DOCTYPE html>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #E8E1D0; color: #111; font: 15px/1.45 Inter, system-ui, sans-serif;
+  body { margin: 0; background: #DDE5E4; color: #0F2A36; font: 15px/1.45 Inter, system-ui, sans-serif;
          display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: flex-start; padding: 16px; }
   aside { flex: 1 1 260px; max-width: 340px; }
   h1 { font-size: 22px; margin: 0 0 4px; }
-  p, li { margin: 4px 0; color: #55555C; }
+  p, li { margin: 4px 0; color: #4A5F66; }
   ul { padding-left: 18px; }
   nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
-  nav button, .tool { border: 1.5px solid #111; background: #fff; color: #111; border-radius: 999px;
+  nav button, .tool { border: 1.5px solid #184860; background: #fff; color: #184860; border-radius: 999px;
                       padding: 7px 12px; font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; }
-  nav button[aria-current="true"], .tool[aria-pressed="true"] { background: #111; color: #fff; }
+  nav button[aria-current="true"], .tool[aria-pressed="true"] { background: #184860; color: #fff; }
   /* Fits the window height; the 390:844 ratio is the design frame. */
   #phone { position: relative; width: min(390px, 100%, calc((100vh - 32px) * 390 / 844)); min-width: 300px; }
   #phone img { display: block; width: 100%; }
   .spot { position: absolute; border: 0; background: transparent; cursor: pointer; border-radius: 12px; padding: 0; }
-  .spot:focus-visible, .show .spot { outline: 2px dashed #3B2FD0; background: rgba(59,47,208,.14); }
-  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #111; color: #fff;
+  .spot:focus-visible, .show .spot { outline: 2px dashed #186060; background: rgba(24,96,96,.18); }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #184860; color: #fff;
            padding: 12px 18px; border-radius: 999px; max-width: 90vw; }
   #toast:empty { display: none; }
+  /* Splash: a canvas-coloured cover is clipped away left to right, revealing the logo and name. */
+  #wipe { position: absolute; left: 0; width: 100%; top: 28%; height: 40%; background: #F5F8F7;
+          pointer-events: none; animation: wipe 1.2s .2s cubic-bezier(.65,0,.35,1) forwards; }
+  @keyframes wipe { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
+  @media (prefers-reduced-motion: reduce) { #wipe { display: none; } }
 </style>
 </head>
 <body>
-<main id="phone"><img id="screen" alt=""><div id="spots"></div></main>
+<main id="phone"><img id="screen" alt=""><div id="fx"></div><div id="spots"></div></main>
 <aside>
   <h1>BreathSafe v3</h1>
   <p>Prototipe klik dari draf desain. Semua data simulasi; tidak ada login atau pengiriman sungguhan.</p>
@@ -137,7 +150,8 @@ TEMPLATE = """<!DOCTYPE html>
   <nav id="list" aria-label="Daftar layar"></nav>
   <p><b>Coba alur ini:</b></p>
   <ul>
-    <li>Onboarding, lalu Mulai Shift.</li>
+    <li>Welcome, Onboarding, lalu Mulai Shift.</li>
+    <li>Tombol menu (kiri atas) membuka menu geser.</li>
     <li>Ketuk kartu angka untuk ganti band. Di merah, tunggu 4 detik (meniru berhenti aman).</li>
     <li>Akhiri Shift, Bagikan, Masuk dengan Google.</li>
   </ul>
@@ -147,7 +161,7 @@ TEMPLATE = """<!DOCTYPE html>
 <script>
 const DATA = __DATA__;
 const $ = id => document.getElementById(id);
-let loggedIn = false, prompted = false, promptTimer, toastTimer;
+let loggedIn = false, prompted = false, promptTimer, splashTimer, toastTimer, current = "s02", beforeMenu = "s02";
 
 function toast(text) {
   $("toast").textContent = text;
@@ -158,12 +172,15 @@ function toast(text) {
 function go(target) {
   if (target.startsWith("toast:")) return toast(target.slice(6));
   if (target === "logout") { loggedIn = false; target = "s09a"; }
+  if (target === "back") target = beforeMenu;
+  if (target === "s12" && current !== "s12") beforeMenu = current;
   if (target === "community") target = loggedIn ? "s09" : "s09a";
   if (location.hash === "#" + target) render(); else location.hash = target;
 }
 
 function render() {
-  const id = DATA[location.hash.slice(1)] ? location.hash.slice(1) : "s01";
+  const id = DATA[location.hash.slice(1)] ? location.hash.slice(1) : "s0w";
+  current = id;
   const screen = DATA[id];
   if (id === "s09") loggedIn = true;
   $("screen").src = screen.img;
@@ -180,6 +197,13 @@ function render() {
   }));
   for (const item of $("list").children) item.setAttribute("aria-current", item.dataset.id === id);
 
+  // A new element each time restarts the CSS animation.
+  const wipe = document.createElement("div");
+  wipe.id = "wipe";
+  $("fx").replaceChildren(...(id === "s0w" ? [wipe] : []));
+  clearTimeout(splashTimer);
+  if (id === "s0w") splashTimer = setTimeout(() => go("s01"), 2400);
+
   // F-22: the mask prompt appears once per red episode.
   clearTimeout(promptTimer);
   if (id !== "s05" && id !== "s06") prompted = false;
@@ -194,7 +218,7 @@ for (const [id, screen] of Object.entries(DATA)) {
   $("list").append(item);
 }
 $("reveal").onclick = () => $("reveal").setAttribute("aria-pressed", $("phone").classList.toggle("show"));
-$("restart").onclick = () => { loggedIn = false; prompted = false; go("s01"); };
+$("restart").onclick = () => { loggedIn = false; prompted = false; go("s0w"); };
 addEventListener("hashchange", render);
 render();
 </script>

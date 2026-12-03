@@ -21,6 +21,7 @@ PORT = 7979
 DESIGN_DIR = Path(__file__).resolve().parent
 FIGCRAFT_PATH = DESIGN_DIR / "BreathSafe-v3.figcraft"
 EXPORT_DIR = DESIGN_DIR / "export"
+LOGO_PATH = DESIGN_DIR.parent / "assets" / "breathsafe-clean.svg"
 
 FRAME_W = 390
 FRAME_H = 844
@@ -32,23 +33,27 @@ GRID_COLS = 4
 
 # Design tokens strictly from Design.md
 TOKENS = {
-    "canvas": "#FBF6EA",
+    "canvas": "#F5F8F7",
     "surface": "#FFFFFF",
-    "ink": "#111111",
-    "ink-muted": "#55555C",
-    "lavender": "#BDB5F2",
-    "blue": "#BFD2F5",
+    "ink": "#0F2A36",
+    "ink-muted": "#4A5F66",
+    "aqua": "#B5D9DC",
+    "mist": "#D3E4EC",
+    # Logo colours. Leaf stays inside the logo so it is never read as band green.
+    "brand-navy": "#184860",
+    "brand-teal": "#186060",
+    "brand-leaf": "#307860",
     "band-green": "#7BD88F",
     "band-yellow": "#FFD54A",
     "band-red": "#FF6B6B",
 }
 
 # Neutral / tinted helpers derived from canvas & lavender/blue (never band colors)
-PAGE_BG = "#E8E1D0"
-BORDER_SUBTLE = "#E6DFCE"
-CANVAS_ALT = "#F3ECDC"
-LAVENDER_SOFT = "#E7E3FA"
-DOCK_MUTED = "#CFCAC0"
+PAGE_BG = "#DDE5E4"
+BORDER_SUBTLE = "#DAE4E3"
+CANVAS_ALT = "#EAF1F0"
+AQUA_SOFT = "#E1F0F1"
+DOCK_MUTED = "#C3D6DB"
 
 RADIUS_CARD = 24
 RADIUS_PILL = 999
@@ -798,6 +803,26 @@ def draw_status_bar(
     rect(client, parent, 363, 18, 2, 4, fill=ink_color, radius=1)
 
 
+def place_logo(client: FigCraftClient, parent: str, x: float, y: float, height: float) -> int:
+    """Official logo as editable vectors, scaled to `height` (width follows the SVG)."""
+    logo = _node_id(client.execute("file.import", {"path": str(LOGO_PATH), "x": 0, "y": 0}))
+    art = client.execute("node.get", {"id": logo, "outline": True})["children"][0]["id"]
+    size = client.execute("node.get", {"id": logo})
+    client.execute("node.set", {"id": art, "constraints": {"horizontal": "scale", "vertical": "scale"}})
+    client.execute("node.set", {"id": logo, "width": round(size["width"] * height / size["height"], 2),
+                                "height": height, "fill": "none", "name": "logo-breathsafe"})
+    client.execute("node.reparent", {"ids": [logo], "parent": parent})
+    client.execute("node.set", {"id": logo, "x": x, "y": y})
+    return logo
+
+
+def draw_menu_button(client: FigCraftClient, parent: str, x: float, y: float) -> None:
+    """Opens the side menu (screen 12)."""
+    rect(client, parent, x, y, 40, 40, fill=TOKENS["surface"], radius=RADIUS_PILL, stroke=BORDER_SUBTLE, stroke_weight=1, name="btn-menu")
+    for offset in (13, 19, 25):
+        line_seg(client, parent, x + 11, y + offset, 18, color=TOKENS["ink"], weight=2.2)
+
+
 def draw_simulasi_badge(
     client: FigCraftClient,
     fonts: FontContext,
@@ -820,7 +845,7 @@ def draw_simulasi_badge(
         stroke_weight=1.4,
         name="badge-data-simulasi",
     )
-    circle(client, parent, x + 10, y + 11, 8, fill=TOKENS["lavender"], stroke=TOKENS["ink"], stroke_weight=1.0)
+    circle(client, parent, x + 10, y + 11, 8, fill=TOKENS["aqua"], stroke=TOKENS["ink"], stroke_weight=1.0)
     text_node(
         client,
         fonts,
@@ -845,7 +870,7 @@ def draw_pill_button(
     w: float,
     h: float,
     label: str,
-    fill: str = TOKENS["ink"],
+    fill: str = TOKENS["brand-navy"],
     text_color: str = TOKENS["surface"],
     stroke: str | None = None,
     icon_kind: str | None = "arrow_right",
@@ -913,7 +938,7 @@ def draw_dock(
     dock_y = 754
     dock_w = CONTENT_W  # 350
     dock_h = 68
-    rect(client, parent, dock_x, dock_y, dock_w, dock_h, fill=TOKENS["ink"], radius=RADIUS_PILL, name="bottom-dock")
+    rect(client, parent, dock_x, dock_y, dock_w, dock_h, fill=TOKENS["brand-navy"], radius=RADIUS_PILL, name="bottom-dock")
 
     slot_widths = [78, 78, 88, 90]  # sums to 334, + 8px padding each side = 350
     cursor_x = dock_x + 8
@@ -1012,11 +1037,11 @@ def build_token_frame(client: FigCraftClient, fonts: FontContext, gx: float, gy:
     # 3x3 Swatch Bento Grid
     swatch_items = [
         ("canvas", TOKENS["canvas"], "Latar utama"),
-        ("surface", TOKENS["surface"], "Kartu bento"),
-        ("ink", TOKENS["ink"], "Teks, dock, CTA"),
+        ("brand-navy", TOKENS["brand-navy"], "Tombol, dock"),
+        ("ink", TOKENS["ink"], "Teks"),
         ("ink-muted", TOKENS["ink-muted"], "Teks sekunder"),
-        ("lavender", TOKENS["lavender"], "Standby, deko"),
-        ("blue", TOKENS["blue"], "Info, deko"),
+        ("aqua", TOKENS["aqua"], "Standby, deko"),
+        ("mist", TOKENS["mist"], "Info, deko"),
         ("band-green", TOKENS["band-green"], "Band hijau"),
         ("band-yellow", TOKENS["band-yellow"], "Band kuning"),
         ("band-red", TOKENS["band-red"], "Band merah"),
@@ -1046,7 +1071,7 @@ def build_token_frame(client: FigCraftClient, fonts: FontContext, gx: float, gy:
         text_node(client, fonts, card, 8, 46, sw_w - 16, f"{hex_val}", size=13, color=TOKENS["ink-muted"], line_height="110%")
 
     # Rule callout
-    rect(client, frame_id, 20, 324, 350, 48, fill=TOKENS["blue"], radius=14)
+    rect(client, frame_id, 20, 324, 350, 48, fill=TOKENS["mist"], radius=14)
     text_node(
         client,
         fonts,
@@ -1090,10 +1115,10 @@ def build_token_frame(client: FigCraftClient, fonts: FontContext, gx: float, gy:
         stroke_weight=1,
     )
     draw_simulasi_badge(client, fonts, comp_box, 16, 16)
-    rect(client, comp_box, 158, 16, 176, 30, fill=TOKENS["lavender"], radius=RADIUS_PILL)
+    rect(client, comp_box, 158, 16, 176, 30, fill=TOKENS["aqua"], radius=RADIUS_PILL)
     text_node(client, fonts, comp_box, 166, 22, 160, "Radius 24 · Margin 20", size=13, weight="semibold", align="center")
 
-    draw_pill_button(client, fonts, comp_box, 16, 60, 318, 54, "Tombol Utama ≥48 px", fill=TOKENS["ink"])
+    draw_pill_button(client, fonts, comp_box, 16, 60, 318, 54, "Tombol Utama ≥48 px", fill=TOKENS["brand-navy"])
     draw_pill_button(
         client,
         fonts,
@@ -1110,7 +1135,7 @@ def build_token_frame(client: FigCraftClient, fonts: FontContext, gx: float, gy:
     )
 
     # Mini dock preview inside component box
-    rect(client, comp_box, 16, 184, 318, 44, fill=TOKENS["ink"], radius=RADIUS_PILL)
+    rect(client, comp_box, 16, 184, 318, 44, fill=TOKENS["brand-navy"], radius=RADIUS_PILL)
     rect(client, comp_box, 22, 190, 76, 32, fill=TOKENS["canvas"], radius=RADIUS_PILL)
     text_node(client, fonts, comp_box, 22, 198, 76, "Pantau", size=13, weight="bold", align="center")
     text_node(client, fonts, comp_box, 102, 198, 220, "Riwayat · Komunitas · Pengaturan", size=13, color=DOCK_MUTED, align="center")
@@ -1126,13 +1151,13 @@ def build_01_onboarding(client: FigCraftClient, fonts: FontContext, gx: float, g
     frame_id = make_frame(client, None, "01 Onboarding", gx, gy, FRAME_W, FRAME_H, fill=TOKENS["canvas"], radius=32)
 
     # Bold lavender hero block with organic blobs (reference UI:UX.jpg top style)
-    hero = make_frame(client, frame_id, "onboarding-hero", 0, 0, FRAME_W, 344, fill=TOKENS["lavender"], radius=[0, 0, 32, 32])
-    draw_organic_blobs(client, hero, FRAME_W, 344, TOKENS["blue"], TOKENS["canvas"], opacity=0.55)
+    hero = make_frame(client, frame_id, "onboarding-hero", 0, 0, FRAME_W, 344, fill=TOKENS["aqua"], radius=[0, 0, 32, 32])
+    draw_organic_blobs(client, hero, FRAME_W, 344, TOKENS["mist"], TOKENS["canvas"], opacity=0.55)
     draw_status_bar(client, fonts, hero)
 
     # Brand pill
     rect(client, hero, 20, 56, 146, 36, fill=TOKENS["surface"], radius=RADIUS_PILL)
-    draw_icon(client, hero, "shield", 30, 64, size=20, color=TOKENS["ink"])
+    place_logo(client, hero, 28, 61, 26)
     text_node(client, fonts, hero, 56, 65, 100, "BreathSafe", size=15, weight="extrabold")
 
     text_node(
@@ -1183,7 +1208,7 @@ def build_01_onboarding(client: FigCraftClient, fonts: FontContext, gx: float, g
         stroke=BORDER_SUBTLE,
         stroke_weight=1,
     )
-    circle(client, c1, 16, 18, 44, fill=TOKENS["blue"])
+    circle(client, c1, 16, 18, 44, fill=TOKENS["mist"])
     draw_icon(client, c1, "shield", 27, 29, size=22)
     text_node(client, fonts, c1, 72, 16, 260, "Bukan alat medis", size=17, weight="bold")
     text_node(
@@ -1199,7 +1224,7 @@ def build_01_onboarding(client: FigCraftClient, fonts: FontContext, gx: float, g
     )
 
     # Bento card 2: Optional location consent
-    c2 = make_frame(client, frame_id, "card-location", MARGIN, 488, CONTENT_W, 148, fill=TOKENS["blue"], radius=RADIUS_CARD)
+    c2 = make_frame(client, frame_id, "card-location", MARGIN, 488, CONTENT_W, 148, fill=TOKENS["mist"], radius=RADIUS_CARD)
     circle(client, c2, 16, 16, 44, fill=TOKENS["surface"])
     draw_icon(client, c2, "pin", 27, 27, size=22)
     text_node(client, fonts, c2, 72, 18, 178, "Izin lokasi", size=17, weight="bold")
@@ -1219,7 +1244,7 @@ def build_01_onboarding(client: FigCraftClient, fonts: FontContext, gx: float, g
     text_node(client, fonts, c2, 16, 116, 318, "Ditolak? Shift tetap berjalan penuh di HP.", size=13, weight="semibold")
 
     # Primary & Skip buttons (>=48px)
-    draw_pill_button(client, fonts, frame_id, MARGIN, 666, CONTENT_W, 56, "Aktifkan Lokasi & Lanjut", fill=TOKENS["ink"])
+    draw_pill_button(client, fonts, frame_id, MARGIN, 666, CONTENT_W, 56, "Aktifkan Lokasi & Lanjut", fill=TOKENS["brand-navy"])
     draw_pill_button(
         client,
         fonts,
@@ -1246,18 +1271,17 @@ def build_02_standby(client: FigCraftClient, fonts: FontContext, gx: float, gy: 
     draw_status_bar(client, fonts, frame_id)
 
     # Greeting + avatar + DATA SIMULASI
-    circle(client, frame_id, 20, 52, 40, fill=TOKENS["blue"], stroke=TOKENS["ink"], stroke_weight=1.2)
-    draw_icon(client, frame_id, "radar", 30, 62, size=20)
-    text_node(client, fonts, frame_id, 70, 52, 160, "Halo, Rider", size=16, weight="bold")
-    text_node(client, fonts, frame_id, 70, 74, 160, "Siap mulai shift", size=13, color=TOKENS["ink-muted"])
+    draw_menu_button(client, frame_id, MARGIN, 52)
+    text_node(client, fonts, frame_id, 76, 52, 154, "Halo, Rider", size=16, weight="bold")
+    text_node(client, fonts, frame_id, 76, 74, 154, "Siap mulai shift", size=13, color=TOKENS["ink-muted"])
     draw_simulasi_badge(client, fonts, frame_id, 240, 56)
 
     # Hero standby block
-    hero = make_frame(client, frame_id, "standby-hero", MARGIN, 108, CONTENT_W, 268, fill=TOKENS["lavender"], radius=RADIUS_CARD)
-    draw_organic_blobs(client, hero, CONTENT_W, 268, TOKENS["blue"], TOKENS["surface"], opacity=0.4)
+    hero = make_frame(client, frame_id, "standby-hero", MARGIN, 108, CONTENT_W, 268, fill=TOKENS["aqua"], radius=RADIUS_CARD)
+    draw_organic_blobs(client, hero, CONTENT_W, 268, TOKENS["mist"], TOKENS["surface"], opacity=0.4)
 
     rect(client, hero, 20, 20, 178, 32, fill=TOKENS["surface"], radius=RADIUS_PILL)
-    circle(client, hero, 30, 31, 10, fill=TOKENS["lavender"], stroke=TOKENS["ink"], stroke_weight=1.2)
+    circle(client, hero, 30, 31, 10, fill=TOKENS["aqua"], stroke=TOKENS["ink"], stroke_weight=1.2)
     text_node(client, fonts, hero, 46, 27, 146, "STANDBY • FEED SIAP", size=13, weight="bold")
     circle(client, hero, 290, 16, 40, fill=TOKENS["surface"])
     draw_icon(client, hero, "wave", 300, 26, size=20)
@@ -1280,13 +1304,13 @@ def build_02_standby(client: FigCraftClient, fonts: FontContext, gx: float, gy: 
     # 2-column Bento grid
     b1 = make_frame(client, frame_id, "bento-feed", MARGIN, 392, 169, 136, fill=TOKENS["surface"], radius=RADIUS_CARD, stroke=BORDER_SUBTLE, stroke_weight=1)
     text_node(client, fonts, b1, 16, 16, 100, "Sumber Feed", size=13, weight="semibold", color=TOKENS["ink-muted"])
-    circle(client, b1, 118, 12, 36, fill=TOKENS["blue"])
+    circle(client, b1, 118, 12, 36, fill=TOKENS["mist"])
     draw_icon(client, b1, "wave", 127, 21, size=18)
     text_node(client, fonts, b1, 16, 58, 136, "Simulasi", size=22, weight="bold")
     text_node(client, fonts, b1, 16, 98, 114, "1 Hz • Koreksi RH", size=13, color=TOKENS["ink-muted"])
     draw_icon(client, b1, "arrow_right", 136, 98, size=16)
 
-    b2 = make_frame(client, frame_id, "bento-lokasi", MARGIN + 181, 392, 169, 136, fill=TOKENS["blue"], radius=RADIUS_CARD)
+    b2 = make_frame(client, frame_id, "bento-lokasi", MARGIN + 181, 392, 169, 136, fill=TOKENS["mist"], radius=RADIUS_CARD)
     text_node(client, fonts, b2, 16, 16, 100, "Izin Lokasi", size=13, weight="semibold")
     circle(client, b2, 118, 12, 36, fill=TOKENS["surface"])
     draw_icon(client, b2, "pin", 127, 21, size=18)
@@ -1307,12 +1331,12 @@ def build_02_standby(client: FigCraftClient, fonts: FontContext, gx: float, gy: 
         stroke=BORDER_SUBTLE,
         stroke_weight=1,
     )
-    circle(client, info_card, 16, 31, 44, fill=LAVENDER_SOFT)
+    circle(client, info_card, 16, 31, 44, fill=AQUA_SOFT)
     draw_icon(client, info_card, "clock", 28, 43, size=20)
     text_node(client, fonts, info_card, 72, 14, 262, "Menit pertama: mengumpulkan data", size=15, weight="bold", line_height="120%")
     text_node(client, fonts, info_card, 72, 56, 262, "Log shift tersimpan offline di HP (IndexedDB).", size=13, color=TOKENS["ink-muted"], line_height="125%")
 
-    draw_pill_button(client, fonts, frame_id, MARGIN, 660, CONTENT_W, 58, "Mulai Shift", fill=TOKENS["ink"], icon_kind="play")
+    draw_pill_button(client, fonts, frame_id, MARGIN, 660, CONTENT_W, 58, "Mulai Shift", fill=TOKENS["brand-navy"], icon_kind="play")
     draw_dock(client, fonts, frame_id, "Pantau")
     return frame_id
 
@@ -1340,8 +1364,9 @@ def build_pantau_band(
     draw_status_bar(client, fonts, frame_id)
 
     # Top row: active indicator + DATA SIMULASI
-    circle(client, frame_id, 20, 62, 10, fill=TOKENS["lavender"], stroke=TOKENS["ink"], stroke_weight=1.4)
-    text_node(client, fonts, frame_id, 36, 58, 180, "SHIFT BERJALAN", size=13, weight="extrabold")
+    draw_menu_button(client, frame_id, MARGIN, 47)
+    circle(client, frame_id, 74, 62, 10, fill=TOKENS["aqua"], stroke=TOKENS["ink"], stroke_weight=1.4)
+    text_node(client, fonts, frame_id, 90, 58, 144, "SHIFT BERJALAN", size=13, weight="extrabold")
     draw_simulasi_badge(client, fonts, frame_id, 240, 52)
 
     # Hero Band Block (1 band, 1 number, 1 action sentence)
@@ -1368,12 +1393,12 @@ def build_pantau_band(
     # Telemetry Bento Row: RH + Durasi Shift
     rh_card = make_frame(client, frame_id, "bento-rh", MARGIN, 446, 169, 114, fill=TOKENS["surface"], radius=RADIUS_CARD, stroke=BORDER_SUBTLE, stroke_weight=1)
     text_node(client, fonts, rh_card, 16, 14, 102, "Kelembapan", size=13, weight="semibold", color=TOKENS["ink-muted"])
-    circle(client, rh_card, 120, 12, 34, fill=TOKENS["blue"])
+    circle(client, rh_card, 120, 12, 34, fill=TOKENS["mist"])
     draw_icon(client, rh_card, "droplet", 128, 20, size=18)
     text_node(client, fonts, rh_card, 16, 46, 136, f"RH {rh_str}", size=26, weight="extrabold")
     text_node(client, fonts, rh_card, 16, 84, 136, "Koreksi Barkjohn", size=13, color=TOKENS["ink-muted"])
 
-    dur_card = make_frame(client, frame_id, "bento-durasi", MARGIN + 181, 446, 169, 114, fill=TOKENS["lavender"], radius=RADIUS_CARD)
+    dur_card = make_frame(client, frame_id, "bento-durasi", MARGIN + 181, 446, 169, 114, fill=TOKENS["aqua"], radius=RADIUS_CARD)
     text_node(client, fonts, dur_card, 16, 14, 102, "Durasi Shift", size=13, weight="semibold")
     circle(client, dur_card, 120, 12, 34, fill=TOKENS["surface"])
     draw_icon(client, dur_card, "clock", 128, 20, size=18)
@@ -1387,7 +1412,7 @@ def build_pantau_band(
     draw_sparkline(client, spark_card, 208, 18, 122, 38, spark_vals, color=TOKENS["ink"])
 
     # Big glove-friendly Stop button
-    draw_pill_button(client, fonts, frame_id, MARGIN, 662, CONTENT_W, 56, "Akhiri Shift", fill=TOKENS["ink"], icon_kind="stop")
+    draw_pill_button(client, fonts, frame_id, MARGIN, 662, CONTENT_W, 56, "Akhiri Shift", fill=TOKENS["brand-navy"], icon_kind="stop")
     draw_dock(client, fonts, frame_id, "Pantau")
     return frame_id
 
@@ -1434,7 +1459,7 @@ def build_06_prompt_masker(client: FigCraftClient, fonts: FontContext, gx: float
     text_node(client, fonts, frame_id, MARGIN, 620, CONTENT_W, "Muncul setelah berhenti ≥10 detik (<2 km/jam).\nKecepatan tidak disimpan.", size=13, weight="semibold", align="center", line_height="140%")
 
     # Single glove-friendly close button (F-23)
-    rect(client, frame_id, MARGIN, 736, CONTENT_W, 72, fill=TOKENS["ink"], radius=RADIUS_PILL, name="btn-tutup")
+    rect(client, frame_id, MARGIN, 736, CONTENT_W, 72, fill=TOKENS["brand-navy"], radius=RADIUS_PILL, name="btn-tutup")
     text_node(client, fonts, frame_id, MARGIN, 760, CONTENT_W, "Tutup", size=18, weight="bold", color=TOKENS["surface"], align="center")
     return frame_id
 
@@ -1454,7 +1479,7 @@ def build_07_ringkasan(client: FigCraftClient, fonts: FontContext, gx: float, gy
     draw_simulasi_badge(client, fonts, frame_id, 240, 56)
 
     text_node(client, fonts, frame_id, 20, 104, 214, "Kam, 3 Des • 07:15–09:20", size=14, weight="semibold", color=TOKENS["ink-muted"])
-    rect(client, frame_id, 238, 100, 132, 28, fill=TOKENS["lavender"], radius=RADIUS_PILL)
+    rect(client, frame_id, 238, 100, 132, 28, fill=TOKENS["aqua"], radius=RADIUS_PILL)
     text_node(client, fonts, frame_id, 238, 105, 132, "Puncak 68,4 µg/m³", size=13, weight="bold", align="center")
 
     # Card 1: Grafik PM2.5 per waktu (reference UI:UX.jpg top-right chart inspiration)
@@ -1485,9 +1510,9 @@ def build_07_ringkasan(client: FigCraftClient, fonts: FontContext, gx: float, gy
     # Peak highlight striped zone (lavender, not band color decoration)
     hx = px0 + 148
     hw = 54
-    rect(client, chart_card, hx, py0, hw, ph, fill=LAVENDER_SOFT, radius=10, opacity=0.85)
+    rect(client, chart_card, hx, py0, hw, ph, fill=AQUA_SOFT, radius=10, opacity=0.85)
     for sx in range(hx + 8, hx + hw, 10):
-        rect(client, chart_card, sx, py0 + 6, 1.5, ph - 12, fill=TOKENS["lavender"], radius=1, opacity=0.8)
+        rect(client, chart_card, sx, py0 + 6, 1.5, ph - 12, fill=TOKENS["aqua"], radius=1, opacity=0.8)
 
     # Curve points
     pm_pts = [
@@ -1509,7 +1534,7 @@ def build_07_ringkasan(client: FigCraftClient, fonts: FontContext, gx: float, gy
     peak_y = py0 + 14
     rect(client, chart_card, peak_x - 0.6, peak_y, 1.2, ph - 14, fill=TOKENS["ink"], opacity=0.45)
     circle(client, chart_card, peak_x - 5, peak_y - 5, 10, fill=TOKENS["ink"], stroke=TOKENS["surface"], stroke_weight=2)
-    rect(client, chart_card, peak_x - 24, peak_y - 28, 50, 22, fill=TOKENS["ink"], radius=RADIUS_PILL)
+    rect(client, chart_card, peak_x - 24, peak_y - 28, 50, 22, fill=TOKENS["brand-navy"], radius=RADIUS_PILL)
     text_node(client, fonts, chart_card, peak_x - 24, peak_y - 25, 50, "68,4", size=13, weight="bold", color=TOKENS["surface"], align="center")
 
     # X axis time labels
@@ -1546,7 +1571,7 @@ def build_07_ringkasan(client: FigCraftClient, fonts: FontContext, gx: float, gy
         text_node(client, fonts, dur_card, bx + 24, 98, 82, mins, size=14, weight="extrabold")
 
     # Card 3: Hotspot rute (±200 m)
-    hot_card = make_frame(client, frame_id, "card-hotspot", MARGIN, 526, CONTENT_W, 124, fill=TOKENS["blue"], radius=RADIUS_CARD)
+    hot_card = make_frame(client, frame_id, "card-hotspot", MARGIN, 526, CONTENT_W, 124, fill=TOKENS["mist"], radius=RADIUS_CARD)
     circle(client, hot_card, 16, 16, 42, fill=TOKENS["surface"])
     draw_icon(client, hot_card, "pin", 27, 27, size=20)
     text_node(client, fonts, hot_card, 68, 16, 200, "Hotspot rute (±200 m)", size=14, weight="bold")
@@ -1556,7 +1581,7 @@ def build_07_ringkasan(client: FigCraftClient, fonts: FontContext, gx: float, gy
     text_node(client, fonts, hot_card, 50, 82, 274, "Rata-rata 58,2 µg/m³ • 14 mnt Merah", size=13, weight="bold")
 
     # Bottom action buttons
-    draw_pill_button(client, fonts, frame_id, MARGIN, 668, 218, 56, "Bagikan", fill=TOKENS["ink"])
+    draw_pill_button(client, fonts, frame_id, MARGIN, 668, 218, 56, "Bagikan", fill=TOKENS["brand-navy"])
     draw_pill_button(
         client,
         fonts,
@@ -1583,12 +1608,13 @@ def build_08_riwayat(client: FigCraftClient, fonts: FontContext, gx: float, gy: 
     frame_id = make_frame(client, None, "08 Riwayat", gx, gy, FRAME_W, FRAME_H, fill=TOKENS["canvas"], radius=32)
     draw_status_bar(client, fonts, frame_id)
 
-    text_node(client, fonts, frame_id, 20, 50, 210, "Riwayat Shift", size=28, weight="extrabold")
+    draw_menu_button(client, frame_id, MARGIN, 47)
+    text_node(client, fonts, frame_id, 76, 54, 158, "Riwayat Shift", size=22, weight="extrabold")
     draw_simulasi_badge(client, fonts, frame_id, 240, 54)
 
     # Weekly Summary Banner
-    summary = make_frame(client, frame_id, "riwayat-summary", MARGIN, 102, CONTENT_W, 114, fill=TOKENS["lavender"], radius=RADIUS_CARD)
-    circle(client, summary, 254, -24, 130, fill=TOKENS["blue"], opacity=0.55)
+    summary = make_frame(client, frame_id, "riwayat-summary", MARGIN, 102, CONTENT_W, 114, fill=TOKENS["aqua"], radius=RADIUS_CARD)
+    circle(client, summary, 254, -24, 130, fill=TOKENS["mist"], opacity=0.55)
     text_node(client, fonts, summary, 18, 16, 200, "7 hari terakhir • Lokal HP", size=13, weight="bold")
     text_node(client, fonts, summary, 18, 40, 220, "6 Shift • 9j 40m", size=24, weight="extrabold")
     text_node(client, fonts, summary, 18, 76, 220, "Tersimpan di IndexedDB", size=13, weight="medium")
@@ -1643,7 +1669,7 @@ def build_08_riwayat(client: FigCraftClient, fonts: FontContext, gx: float, gy: 
             stroke_weight=1,
         )
         text_node(client, fonts, card, 16, 14, 210, sh["when"], size=15, weight="bold")
-        rect(client, card, 232, 12, 68, 26, fill=TOKENS["blue"], radius=RADIUS_PILL)
+        rect(client, card, 232, 12, 68, 26, fill=TOKENS["mist"], radius=RADIUS_PILL)
         text_node(client, fonts, card, 232, 16, 68, sh["dur"], size=13, weight="bold", align="center")
         draw_icon(client, card, "trash", 312, 15, size=18, color=TOKENS["ink-muted"])
 
@@ -1680,12 +1706,13 @@ def build_09a_komunitas_belum_login(client: FigCraftClient, fonts: FontContext, 
     frame_id = make_frame(client, None, "09a Komunitas: belum login", gx, gy, FRAME_W, FRAME_H, fill=TOKENS["canvas"], radius=32)
     draw_status_bar(client, fonts, frame_id)
 
-    text_node(client, fonts, frame_id, 20, 50, 210, "Komunitas", size=28, weight="extrabold")
+    draw_menu_button(client, frame_id, MARGIN, 47)
+    text_node(client, fonts, frame_id, 76, 54, 158, "Komunitas", size=22, weight="extrabold")
     draw_simulasi_badge(client, fonts, frame_id, 240, 54)
 
     # Card 1: Optional login reassurance + Google sign-in button (>=48 px)
-    c1 = make_frame(client, frame_id, "komunitas-login-opsional", MARGIN, 100, CONTENT_W, 224, fill=TOKENS["lavender"], radius=RADIUS_CARD)
-    circle(client, c1, 246, -28, 136, fill=TOKENS["blue"], opacity=0.5)
+    c1 = make_frame(client, frame_id, "komunitas-login-opsional", MARGIN, 100, CONTENT_W, 224, fill=TOKENS["aqua"], radius=RADIUS_CARD)
+    circle(client, c1, 246, -28, 136, fill=TOKENS["mist"], opacity=0.5)
     circle(client, c1, 16, 16, 40, fill=TOKENS["surface"])
     draw_icon(client, c1, "community", 26, 26, size=20)
     rect(client, c1, 218, 22, 116, 28, fill=TOKENS["surface"], radius=RADIUS_PILL)
@@ -1706,7 +1733,7 @@ def build_09a_komunitas_belum_login(client: FigCraftClient, fonts: FontContext, 
     )
 
     # Google Sign-In pill button (50px height >=48 px)
-    rect(client, c1, 16, 158, 318, 50, fill=TOKENS["ink"], radius=RADIUS_PILL, name="btn-masuk-google")
+    rect(client, c1, 16, 158, 318, 50, fill=TOKENS["brand-navy"], radius=RADIUS_PILL, name="btn-masuk-google")
     circle(client, c1, 24, 166, 34, fill=TOKENS["surface"])
     text_node(client, fonts, c1, 24, 173, 34, "G", size=16, weight="extrabold", align="center", line_height="115%")
     text_node(
@@ -1757,11 +1784,11 @@ def build_09a_komunitas_belum_login(client: FigCraftClient, fonts: FontContext, 
     )
     rect(client, c2, 16, 90, 206, 48, fill=TOKENS["canvas"], radius=14, stroke=BORDER_SUBTLE, stroke_weight=1.2)
     text_node(client, fonts, c2, 28, 104, 182, "Contoh: BC-CONTOH-01", size=14, weight="semibold", color=TOKENS["ink-muted"], line_height="120%")
-    rect(client, c2, 230, 90, 104, 48, fill=TOKENS["ink"], radius=RADIUS_PILL, name="btn-gabung-kode")
+    rect(client, c2, 230, 90, 104, 48, fill=TOKENS["brand-navy"], radius=RADIUS_PILL, name="btn-gabung-kode")
     text_node(client, fonts, c2, 230, 104, 104, "Gabung", size=14, weight="bold", color=TOKENS["surface"], align="center", line_height="120%")
 
     # Card 3: Create new basecamp (Koordinator)
-    c3 = make_frame(client, frame_id, "komunitas-buat-basecamp", MARGIN, 536, CONTENT_W, 190, fill=TOKENS["blue"], radius=RADIUS_CARD)
+    c3 = make_frame(client, frame_id, "komunitas-buat-basecamp", MARGIN, 536, CONTENT_W, 190, fill=TOKENS["mist"], radius=RADIUS_CARD)
     text_node(client, fonts, c3, 16, 16, 206, "Buat basecamp baru", size=16, weight="extrabold", line_height="120%")
     rect(client, c3, 226, 14, 108, 28, fill=TOKENS["surface"], radius=RADIUS_PILL)
     text_node(client, fonts, c3, 226, 19, 108, "Koordinator", size=13, weight="bold", align="center")
@@ -1777,7 +1804,7 @@ def build_09a_komunitas_belum_login(client: FigCraftClient, fonts: FontContext, 
         weight="medium",
         line_height="130%",
     )
-    draw_pill_button(client, fonts, c3, 16, 118, 318, 52, "Buat Basecamp Baru", fill=TOKENS["ink"])
+    draw_pill_button(client, fonts, c3, 16, 118, 318, 52, "Buat Basecamp Baru", fill=TOKENS["brand-navy"])
 
     draw_dock(client, fonts, frame_id, "Komunitas")
     return frame_id
@@ -1797,7 +1824,7 @@ def build_09_bagikan(client: FigCraftClient, fonts: FontContext, gx: float, gy: 
     draw_simulasi_badge(client, fonts, frame_id, 240, 56)
 
     # Card 1: Google Login + Basecamp Code
-    bc_card = make_frame(client, frame_id, "bagikan-basecamp", MARGIN, 108, CONTENT_W, 148, fill=TOKENS["lavender"], radius=RADIUS_CARD)
+    bc_card = make_frame(client, frame_id, "bagikan-basecamp", MARGIN, 108, CONTENT_W, 148, fill=TOKENS["aqua"], radius=RADIUS_CARD)
     circle(client, bc_card, 16, 16, 38, fill=TOKENS["surface"])
     text_node(client, fonts, bc_card, 16, 24, 38, "G", size=18, weight="extrabold", align="center")
     text_node(client, fonts, bc_card, 64, 15, 178, "Login Google (opsional)", size=14, weight="bold")
@@ -1809,7 +1836,7 @@ def build_09_bagikan(client: FigCraftClient, fonts: FontContext, gx: float, gy: 
     text_node(client, fonts, bc_card, 16, 76, 150, "Kode Basecamp", size=13, weight="bold")
     rect(client, bc_card, 16, 98, 200, 38, fill=TOKENS["surface"], radius=14)
     text_node(client, fonts, bc_card, 28, 108, 176, "BC-CONTOH-01", size=15, weight="extrabold")
-    rect(client, bc_card, 224, 98, 110, 38, fill=TOKENS["ink"], radius=RADIUS_PILL)
+    rect(client, bc_card, 224, 98, 110, 38, fill=TOKENS["brand-navy"], radius=RADIUS_PILL)
     text_node(client, fonts, bc_card, 224, 108, 110, "Anggota ✓", size=13, weight="bold", color=TOKENS["surface"], align="center")
 
     # Card 2: Exact Payload Preview (F-32, F-33)
@@ -1863,8 +1890,8 @@ def build_09_bagikan(client: FigCraftClient, fonts: FontContext, gx: float, gy: 
     )
 
     # Card 3: Consent checkbox (pseudonymous disclosure)
-    consent = make_frame(client, frame_id, "bagikan-setuju", MARGIN, 548, CONTENT_W, 98, fill=TOKENS["blue"], radius=RADIUS_CARD)
-    rect(client, consent, 16, 18, 28, 28, fill=TOKENS["ink"], radius=8)
+    consent = make_frame(client, frame_id, "bagikan-setuju", MARGIN, 548, CONTENT_W, 98, fill=TOKENS["mist"], radius=RADIUS_CARD)
+    rect(client, consent, 16, 18, 28, 28, fill=TOKENS["brand-navy"], radius=8)
     draw_icon(client, consent, "check", 21, 23, size=18, color=TOKENS["surface"])
     text_node(
         client,
@@ -1879,7 +1906,7 @@ def build_09_bagikan(client: FigCraftClient, fonts: FontContext, gx: float, gy: 
         line_height="130%",
     )
 
-    draw_pill_button(client, fonts, frame_id, MARGIN, 662, CONTENT_W, 56, "Setuju & Kirim (3 Baris)", fill=TOKENS["ink"])
+    draw_pill_button(client, fonts, frame_id, MARGIN, 662, CONTENT_W, 56, "Setuju & Kirim (3 Baris)", fill=TOKENS["brand-navy"])
     draw_dock(client, fonts, frame_id, "Komunitas")
     return frame_id
 
@@ -1892,11 +1919,12 @@ def build_10_koordinator(client: FigCraftClient, fonts: FontContext, gx: float, 
     frame_id = make_frame(client, None, "10 Koordinator", gx, gy, FRAME_W, FRAME_H, fill=TOKENS["canvas"], radius=32)
     draw_status_bar(client, fonts, frame_id)
 
-    text_node(client, fonts, frame_id, 20, 50, 210, "Koordinator", size=26, weight="extrabold")
+    draw_menu_button(client, frame_id, MARGIN, 47)
+    text_node(client, fonts, frame_id, 76, 54, 158, "Koordinator", size=22, weight="extrabold")
     draw_simulasi_badge(client, fonts, frame_id, 240, 52)
 
     # Basecamp pill
-    rect(client, frame_id, MARGIN, 96, CONTENT_W, 44, fill=TOKENS["lavender"], radius=RADIUS_PILL)
+    rect(client, frame_id, MARGIN, 96, CONTENT_W, 44, fill=TOKENS["aqua"], radius=RADIUS_PILL)
     draw_icon(client, frame_id, "community", 34, 108, size=20)
     text_node(client, fonts, frame_id, 62, 109, 288, "Basecamp Contoh • Kode BC-CONTOH-01", size=14, weight="bold")
 
@@ -1971,7 +1999,7 @@ def build_10_koordinator(client: FigCraftClient, fonts: FontContext, gx: float, 
     areas = [
         ("Area A • 6.38S,106.83E", "6 kontributor", "merah", "Merah", TOKENS["surface"]),
         ("Area B • 6.37S,106.84E", "4 kontributor", "kuning", "Kuning", TOKENS["surface"]),
-        ("Area D • 6.36S,106.81E", "2 kontributor (privasi)", None, "Data belum cukup", TOKENS["blue"]),
+        ("Area D • 6.36S,106.81E", "2 kontributor (privasi)", None, "Data belum cukup", TOKENS["mist"]),
     ]
     for idx, (aname, sub, bkey, pill_txt, card_bg) in enumerate(areas):
         ay = 486 + idx * 82
@@ -2011,16 +2039,17 @@ def build_11_pengaturan(client: FigCraftClient, fonts: FontContext, gx: float, g
     frame_id = make_frame(client, None, "11 Pengaturan", gx, gy, FRAME_W, FRAME_H, fill=TOKENS["canvas"], radius=32)
     draw_status_bar(client, fonts, frame_id)
 
-    text_node(client, fonts, frame_id, 20, 48, 210, "Pengaturan", size=28, weight="extrabold")
-    rect(client, frame_id, 240, 52, 130, 30, fill=TOKENS["blue"], radius=RADIUS_PILL)
+    draw_menu_button(client, frame_id, MARGIN, 47)
+    text_node(client, fonts, frame_id, 76, 54, 158, "Pengaturan", size=22, weight="extrabold")
+    rect(client, frame_id, 240, 52, 130, 30, fill=TOKENS["mist"], radius=RADIUS_PILL)
     text_node(client, fonts, frame_id, 240, 58, 130, "PWA Offline v3", size=13, weight="bold", align="center")
 
     # Card 1: Sumber data (Simulasi / Web Bluetooth)
-    src = make_frame(client, frame_id, "set-sumber-data", MARGIN, 94, CONTENT_W, 124, fill=TOKENS["lavender"], radius=RADIUS_CARD)
+    src = make_frame(client, frame_id, "set-sumber-data", MARGIN, 94, CONTENT_W, 124, fill=TOKENS["aqua"], radius=RADIUS_CARD)
     text_node(client, fonts, src, 16, 12, 210, "Sumber Data", size=16, weight="extrabold")
     text_node(client, fonts, src, 230, 14, 104, "1 Hz feed", size=13, weight="semibold", align="right")
     rect(client, src, 16, 38, 318, 48, fill=TOKENS["surface"], radius=RADIUS_PILL)
-    rect(client, src, 21, 43, 152, 38, fill=TOKENS["ink"], radius=RADIUS_PILL)
+    rect(client, src, 21, 43, 152, 38, fill=TOKENS["brand-navy"], radius=RADIUS_PILL)
     text_node(client, fonts, src, 21, 52, 152, "Simulasi", size=14, weight="bold", color=TOKENS["surface"], align="center")
     text_node(client, fonts, src, 178, 52, 150, "Bluetooth (Final)", size=14, weight="semibold", color=TOKENS["ink-muted"], align="center")
     text_node(client, fonts, src, 16, 96, 318, "Layar data menampilkan label DATA SIMULASI.", size=13, weight="medium")
@@ -2039,23 +2068,23 @@ def build_11_pengaturan(client: FigCraftClient, fonts: FontContext, gx: float, g
         stroke=BORDER_SUBTLE,
         stroke_weight=1,
     )
-    circle(client, perm, 16, 14, 38, fill=TOKENS["blue"])
+    circle(client, perm, 16, 14, 38, fill=TOKENS["mist"])
     draw_icon(client, perm, "pin", 25, 23, size=20)
     text_node(client, fonts, perm, 66, 13, 180, "Izin Lokasi", size=15, weight="bold")
     text_node(client, fonts, perm, 66, 35, 180, "Aktif • Bisa dicabut", size=13, color=TOKENS["ink-muted"])
     # Toggle ON
-    rect(client, perm, 276, 17, 58, 32, fill=TOKENS["ink"], radius=RADIUS_PILL)
+    rect(client, perm, 276, 17, 58, 32, fill=TOKENS["brand-navy"], radius=RADIUS_PILL)
     circle(client, perm, 306, 21, 24, fill=TOKENS["surface"])
 
     line_seg(client, perm, 16, 66, 318, color=BORDER_SUBTLE, weight=1)
-    circle(client, perm, 16, 80, 38, fill=LAVENDER_SOFT)
+    circle(client, perm, 16, 80, 38, fill=AQUA_SOFT)
     draw_icon(client, perm, "shield", 25, 89, size=20)
     text_node(client, fonts, perm, 66, 78, 224, "Privasi & Keamanan", size=15, weight="bold")
     text_node(client, fonts, perm, 66, 100, 232, "Tanpa pelacak atau peta pihak ke-3", size=13, color=TOKENS["ink-muted"])
     draw_icon(client, perm, "arrow_right", 312, 90, size=18)
 
     # Card 3: Akun Google, tarik persetujuan, & Hapus akun (>=48 px touch target)
-    acc = make_frame(client, frame_id, "set-akun", MARGIN, 374, CONTENT_W, 202, fill=TOKENS["blue"], radius=RADIUS_CARD)
+    acc = make_frame(client, frame_id, "set-akun", MARGIN, 374, CONTENT_W, 202, fill=TOKENS["mist"], radius=RADIUS_CARD)
     text_node(client, fonts, acc, 16, 14, 210, "Akun Google (Opsional)", size=15, weight="bold")
     text_node(client, fonts, acc, 16, 35, 210, "budi@example.com", size=13, weight="medium")
     rect(client, acc, 246, 16, 88, 36, fill=TOKENS["surface"], radius=RADIUS_PILL)
@@ -2123,6 +2152,40 @@ def build_11_pengaturan(client: FigCraftClient, fonts: FontContext, gx: float, g
 # Main orchestrator
 # ---------------------------------------------------------------------------
 
+MENU_ITEMS = [("Pantau", "radar"), ("Riwayat", "history"), ("Komunitas", "community"),
+              ("Koordinator", "community"), ("Pengaturan", "settings")]
+
+
+def build_welcome(client: FigCraftClient, fonts: FontContext, gx: float, gy: float) -> str:
+    """Splash. The app wipes this logo block in from left to right (see Design.md)."""
+    frame_id = make_frame(client, None, "00w Welcome", gx, gy, FRAME_W, FRAME_H, fill=TOKENS["canvas"], radius=32)
+    draw_status_bar(client, fonts, frame_id)
+    place_logo(client, frame_id, 99.7, 250, 220)
+    text_node(client, fonts, frame_id, MARGIN, 494, CONTENT_W, "BreathSafe", size=34, weight="extrabold", color=TOKENS["brand-navy"], align="center")
+    text_node(client, fonts, frame_id, MARGIN, 540, CONTENT_W, "Pantau PM2.5 selama shift", size=15, weight="medium", color=TOKENS["ink-muted"], align="center")
+    return frame_id
+
+
+def build_12_menu(client: FigCraftClient, fonts: FontContext, gx: float, gy: float) -> str:
+    """Side menu drawn open over the standby screen."""
+    frame_id = build_02_standby(client, fonts, gx, gy)
+    apply_concentric_radius(client, frame_id)
+    client.execute("node.set", {"id": frame_id, "name": "12 Menu geser"})
+    rect(client, frame_id, 0, 0, FRAME_W, FRAME_H, fill=TOKENS["ink"], opacity=0.55, name="scrim")
+    panel = make_frame(client, frame_id, "menu-drawer", 0, 0, 300, FRAME_H, fill=TOKENS["surface"], radius=[0, 32, 32, 0])
+    place_logo(client, panel, 24, 60, 56)
+    text_node(client, fonts, panel, 84, 74, 190, "BreathSafe", size=22, weight="extrabold", color=TOKENS["brand-navy"])
+    line_seg(client, panel, 24, 140, 252, color=BORDER_SUBTLE, weight=1.2)
+    for index, (label, icon) in enumerate(MENU_ITEMS):
+        y = 160 + index * 60
+        active = label == "Pantau"
+        rect(client, panel, 16, y, 268, 52, fill=TOKENS["aqua"] if active else TOKENS["surface"], radius=RADIUS_PILL, name=f"btn-nav-{label}")
+        draw_icon(client, panel, icon, 36, y + 16, size=20)
+        text_node(client, fonts, panel, 68, y + 16, 200, label, size=16, weight="bold" if active else "medium")
+    text_node(client, fonts, panel, 24, 774, 252, "Login opsional • Bukan alat medis", size=13, color=TOKENS["ink-muted"])
+    return frame_id
+
+
 def grid_pos(index: int) -> tuple[float, float]:
     col = index % GRID_COLS
     row = index // GRID_COLS
@@ -2156,6 +2219,9 @@ def apply_concentric_radius(client: FigCraftClient, screen_id: int, dry_run: boo
     The screen frame itself is only the phone mock-up, so it is never a container.
     """
     boxes = _rounded_boxes(client, screen_id)
+    scrim = next((i for i, box in enumerate(boxes) if box["name"] == "scrim"), None)
+    if scrim is not None:
+        boxes = boxes[scrim + 1:]
     for order, box in enumerate(boxes):
         box["order"] = order
         radius = box.get("cornerRadius") or 0
@@ -2210,6 +2276,7 @@ def main() -> None:
 
         builders = [
             ("00-token-komponen", lambda x, y: build_token_frame(client, fonts, x, y)),
+            ("00w-welcome", lambda x, y: build_welcome(client, fonts, x, y)),
             ("01-onboarding", lambda x, y: build_01_onboarding(client, fonts, x, y)),
             ("02-pantau-standby", lambda x, y: build_02_standby(client, fonts, x, y)),
             (
@@ -2270,6 +2337,7 @@ def main() -> None:
             ("09-bagikan", lambda x, y: build_09_bagikan(client, fonts, x, y)),
             ("10-koordinator", lambda x, y: build_10_koordinator(client, fonts, x, y)),
             ("11-pengaturan", lambda x, y: build_11_pengaturan(client, fonts, x, y)),
+            ("12-menu-geser", lambda x, y: build_12_menu(client, fonts, x, y)),
         ]
 
         for idx, (slug, builder) in enumerate(builders):
