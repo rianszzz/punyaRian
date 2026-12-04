@@ -11,6 +11,15 @@ export function redact(message: string): string {
   return (message.split('\n')[0] ?? '').replace(/\?\S*/g, '?[redacted]').replace(/[^\s"'():=]+@[^\s"'():]+/g, '[email]');
 }
 
+// Data minimisation (TRD 8, T-41a): we only need to know who is signed in. Google is never called
+// after sign-in, so none of its tokens are kept; IP and user agent are not stored with sessions.
+// Rate limiting still sees the IP in memory.
+const noTokens = { accessToken: null, refreshToken: null, idToken: null };
+const noClientInfo = { ipAddress: null, userAgent: null };
+const scrub = (fields: object) => ({
+  before: async (data: object) => ({ data: { ...data, ...fields } }),
+});
+
 export function createAuth(env: Env, database: BetterAuthOptions['database']) {
   return betterAuth({
     appName: 'BreathSafe',
@@ -21,7 +30,10 @@ export function createAuth(env: Env, database: BetterAuthOptions['database']) {
     socialProviders: {
       google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
     },
-    account: { encryptOAuthTokens: true },
+    databaseHooks: {
+      account: { create: scrub(noTokens), update: scrub(noTokens) },
+      session: { create: scrub(noClientInfo), update: scrub(noClientInfo) },
+    },
     // NF-03: Google tokens never reach the browser. /list-sessions would expose session tokens to scripts.
     disabledPaths: ['/get-access-token', '/refresh-token', '/account-info', '/list-sessions'],
     // Without this, better-auth only rate limits when NODE_ENV=production.

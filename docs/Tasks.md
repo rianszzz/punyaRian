@@ -22,8 +22,8 @@ Task selesai hanya jika kriteria terima lulus dan test dijalankan.
 - [x] T-16 Proyek Supabase `breathsafe` (Singapura, Data API mati), `backend/.env`, migrasi diterapkan · *utama*
 - [x] T-17 Dockerfile, nginx, compose, Cloudflare Tunnel (uji lokal lulus; tunnel belum dinyalakan) · *agen Infra*
 - [x] T-18 Cloudflare: zone (Free), tunnel `breathsafe`, route `http://web:8080`, HTTPS, TLS 1.2, cache bypass `/api/`, rate limit `/api/auth/`, `deploy/.env` · *utama*
-- [ ] T-18a Rian: ganti nameserver di Exabytes ke `chan.ns.cloudflare.com` dan `kareem.ns.cloudflare.com` · *Rian*
-- [ ] T-18b Setelah zone Active: `APP_URL=https://breathsafe.web.id`, uji HTTPS, header, cache, IP, dan redirect OAuth · *utama*
+- [x] T-18a Rian: ganti nameserver di Exabytes ke `chan.ns.cloudflare.com` dan `kareem.ns.cloudflare.com` · *Rian*
+- [x] T-18b Situs publik aktif (4 Des): `APP_URL=https://breathsafe.web.id`; HTTPS, header, cache, IP, origin, rate limit, dan redirect OAuth teruji · *utama*
 
 - [x] T-20 Boilerplate `frontend/` (Vite, React, TS strict, Vitest, PWA) sesuai `Architecture.md` · *agen FE* · build + test lulus
 - [x] T-21 Boilerplate `backend/` (Hono, TS, Vitest, validasi env, `.env.example`) · *agen BE* · gagal start jika env kurang
@@ -44,7 +44,7 @@ Task selesai hanya jika kriteria terima lulus dan test dijalankan.
 
 - [ ] T-40 Rian membuat OAuth Client di Google Cloud Console, isi `backend/.env` · *Rian* (secret tidak dikirim lewat chat)
 - [ ] T-41 Auth better-auth + Google, cookie sesi (F-30, F-36, NF-03) · *agen BE*
-- [ ] T-41a Privasi: jangan simpan IP/user-agent sesi dan `idToken` (atau sebut di persetujuan) · *agen BE*
+- [x] T-41a Privasi: IP, user-agent, dan token Google tidak disimpan (test `backend/test/privacy.test.ts`) · *utama*
 - [ ] T-41b Welcome tidak diputar ulang setelah redirect OAuth · *agen FE*
 - [ ] T-42 Basecamp, kontribusi, agregasi ambang 3 (F-31..F-35, NF-04) · *agen BE* · test otorisasi dan ambang
 - [ ] T-43 Layar bagikan dan koordinator · *agen FE*
