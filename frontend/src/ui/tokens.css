@@ -1,0 +1,42 @@
+/* Design.md tokens. light-dark() follows color-scheme: the phone by default, data-theme when forced. */
+:root {
+  color-scheme: light dark;
+
+  --canvas: light-dark(#f5f8f7, #0b151b);
+  --surface: light-dark(#ffffff, #15232c);
+  --ink: light-dark(#0f2a36, #eaf3f3);
+  --ink-muted: light-dark(#4a5f66, #9fb4ba);
+  --aqua: light-dark(#b5d9dc, #1e4a52);
+  --mist: light-dark(#d3e4ec, #1d3341);
+  --border: light-dark(#dae4e3, #2a3d47);
+  --brand-name: light-dark(#14395a, #eaf3f3);
+  --brand-gradient: linear-gradient(90deg, light-dark(#186060, #1f7a78), light-dark(#0c234d, #1f4e7a));
+  --focus: light-dark(#186060, #b5d9dc);
+  --scrim: light-dark(rgb(15 42 54 / 0.55), rgb(0 0 0 / 0.55));
+
+  /* Identical in both themes. Band colours mean exposure only, never decoration. */
+  --band-green: #7bd88f;
+  --band-yellow: #ffd54a;
+  --band-red: #ff6b6b;
+  --on-band: #0f2a36;
+  --on-brand: #ffffff;
+  --on-brand-muted: #c3d6db;
+  --brand-chip: #f5f8f7; /* light pill sitting on the brand gradient */
+
+  --r-card: 32px;
+  --r-pill: 999px;
+  --margin: 20px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* Concentric nested radius: the parent sets --r-outer, --pad and optionally --bw. */
+.nested {
+  border-radius: max(0px, calc(var(--r-outer) - var(--pad) - var(--bw, 0px)));
+}

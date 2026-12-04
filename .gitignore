@@ -1,0 +1,17 @@
+# proposal contains student IDs and photos of people
+*.pdf
+reference/
+
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+coverage/
+*.db
+*.sqlite
+*.log
+.DS_Store
+.cursor/
+__pycache__/
+*.local.md
