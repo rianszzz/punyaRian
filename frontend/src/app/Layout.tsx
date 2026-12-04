@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Outlet, useMatch } from 'react-router';
+import { session } from '../data/session';
 import { useWakeLock } from '../features/live/useWakeLock';
 import { MaskPrompt } from '../features/mask-check/MaskPrompt';
 import { MenuIcon } from '../ui/icons';
@@ -17,8 +18,10 @@ function ShiftGuards() {
 
 export function Layout() {
   const drawer = useRef<HTMLDialogElement>(null);
-  // The shift summary puts a back button in this spot, as designed; the dock still navigates.
-  const hasBackButton = useMatch('/riwayat/:shiftId') !== null;
+  // Summary and share put a back button in this spot, as designed; the dock still navigates.
+  const summary = useMatch('/riwayat/:shiftId');
+  const share = useMatch('/komunitas/bagikan');
+  const hasBackButton = summary !== null || share !== null;
 
   return (
     <div className="shell">
@@ -29,7 +32,10 @@ export function Layout() {
           className="menu-button"
           aria-label="Buka menu"
           aria-haspopup="dialog"
-          onClick={() => drawer.current?.showModal()}
+          onClick={() => {
+            drawer.current?.showModal();
+            void session.refresh(); // for the coordinator entry
+          }}
         >
           <span>
             <MenuIcon />

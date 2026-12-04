@@ -1,5 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
+import { forgetGoogleTrip, returningFromGoogle } from '../data/api';
 import { CommunityScreen } from '../features/community/CommunityScreen';
 import { CoordinatorScreen } from '../features/community/CoordinatorScreen';
 import { ShareScreen } from '../features/community/ShareScreen';
@@ -13,7 +14,9 @@ import { Layout } from './Layout';
 import { Welcome } from './Welcome';
 
 export function App() {
-  const [splash, setSplash] = useState(true);
+  // Coming back from Google is not opening the app: no splash (T-41b).
+  const [splash, setSplash] = useState(() => !returningFromGoogle());
+  useEffect(forgetGoogleTrip, []);
   const endSplash = useCallback(() => setSplash(false), []);
   const [onboarded, setOnboarded] = useState(readOnboarded);
   const { pathname } = useLocation();

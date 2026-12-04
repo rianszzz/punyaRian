@@ -1,5 +1,6 @@
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
+import { session } from './data/session';
 
 // jsdom lacks matchMedia and modal <dialog>; minimal stand-ins. Real behaviour (Escape,
 // focus return) belongs to the browser and is not covered by these stubs.
@@ -16,5 +17,7 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
+  session.reset();
   delete document.documentElement.dataset.theme;
 });

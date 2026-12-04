@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeApi, ME, unauthorized } from '../../test/api';
 import { createFakes, type Fakes } from '../../test/fakes';
 import { SettingsScreen } from './SettingsScreen';
 
@@ -8,7 +9,11 @@ const data = vi.hoisted(() => ({ current: null as unknown }));
 vi.mock('../../data', () => ({ getData: () => data.current }));
 
 let fakes: Fakes;
-beforeEach(() => void (data.current = fakes = createFakes()));
+beforeEach(() => {
+  data.current = fakes = createFakes();
+  fakeApi({ 'GET /api/me': 'offline' });
+});
+afterEach(() => vi.unstubAllGlobals());
 
 async function renderSettings() {
   await fakes.recorder.ready;
@@ -21,7 +26,7 @@ async function renderSettings() {
   await screen.findByText('1 shift tersimpan');
 }
 
-const button = (name: string) => screen.getByRole('button', { name });
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const toggle = () => screen.getByRole('switch', { name: 'Izin Lokasi' }) as HTMLInputElement;
 
 describe('settings', () => {
@@ -30,7 +35,8 @@ describe('settings', () => {
     expect((screen.getByRole('radio', { name: 'Simulasi' }) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByRole('radio', { name: 'Bluetooth (Final Day)' }) as HTMLInputElement).disabled).toBe(true);
     expect(document.body.textContent).toContain('Tanpa pelacak. Peta Google hanya dimuat jika Anda memintanya.');
-    expect(document.body.textContent).toContain('Belum tersedia.');
+    // No server here: the account card says so and the rest works.
+    expect(await screen.findByText(/Server tidak bisa dihubungi/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Keluar|Hapus akun/ })).toBeNull();
   });
 
@@ -99,5 +105,70 @@ describe('settings', () => {
     fireEvent.click(button('Hapus Semua Data Lokal'));
     fireEvent.click(button('Ya, hapus semua'));
     expect((await screen.findByRole('alert')).textContent).toBe('Gagal menghapus data. Coba lagi.');
+  });
+});
+
+describe('account', () => {
+  const coordinator = { ...ME, coordinated: [{ id: 'b1', name: 'Basecamp Contoh', inviteCode: 'ABCDEFGH23' }] };
+
+  it('offers Google sign-in when signed out', async () => {
+    fakeApi({ 'GET /api/me': unauthorized });
+    await renderSettings();
+    expect(await screen.findByRole('button', { name: 'Masuk dengan Google' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Keluar|Hapus akun|Tarik/ })).toBeNull();
+  });
+
+  it('shows the email and signs out', async () => {
+    const api = fakeApi({ 'GET /api/me': [200, ME], 'POST /api/auth/sign-out': [200, { success: true }] });
+    await renderSettings();
+    expect(await screen.findByText('budi@example.com')).toBeTruthy();
+    fireEvent.click(button('Keluar'));
+    expect(await screen.findByText('Sudah keluar.')).toBeTruthy();
+    expect(api.keys()).toContain('POST /api/auth/sign-out');
+    expect(screen.queryByText('budi@example.com')).toBeNull();
+  });
+
+  it('withdraws contributions only after confirmation, and records it', async () => {
+    const api = fakeApi({ 'GET /api/me': [200, ME], 'DELETE /api/contributions': 'offline' });
+    await fakes.store.setConsent('share', true);
+    await renderSettings();
+    fireEvent.click(await screen.findByRole('button', { name: /Tarik persetujuan komunitas/ }));
+    expect(document.activeElement).toBe(button('Batal'));
+    fireEvent.click(button('Batal'));
+    expect(api.keys()).not.toContain('DELETE /api/contributions');
+
+    fireEvent.click(button(/Tarik persetujuan komunitas/));
+    fireEvent.click(button('Ya, tarik kontribusi'));
+    expect((await screen.findByRole('alert')).textContent).toContain('Kontribusi belum dihapus.');
+    expect((await fakes.store.getConsent()).share.granted).toBe(true);
+
+    api.routes['DELETE /api/contributions'] = [200, { deletedContributions: 4 }];
+    fireEvent.click(await screen.findByRole('button', { name: /Tarik persetujuan komunitas/ }));
+    fireEvent.click(button('Ya, tarik kontribusi'));
+    expect(await screen.findByText('Kontribusimu dihapus dari server: 4 baris.')).toBeTruthy();
+    expect((await fakes.store.getConsent()).share.granted).toBe(false);
+  });
+
+  it('warns a coordinator before deleting the account', async () => {
+    const api = fakeApi({ 'GET /api/me': [200, coordinator], 'DELETE /api/me': [200, { deletedContributions: 2 }] });
+    await renderSettings();
+    fireEvent.click(await screen.findByRole('button', { name: 'Hapus akun' }));
+    expect(document.body.textContent).toContain(
+      'Kamu koordinator Basecamp Contoh: basecamp itu ikut terhapus, termasuk kontribusi rider lain di dalamnya.',
+    );
+    expect(api.keys()).not.toContain('DELETE /api/me');
+    fireEvent.click(button('Ya, hapus akun'));
+    expect(await screen.findByText(/Akun dihapus, termasuk 2 baris kontribusimu/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Masuk dengan Google' })).toBeTruthy();
+    expect(await fakes.store.listShifts()).toHaveLength(1);
+  });
+
+  it('shows an expired session as signed out', async () => {
+    fakeApi({ 'GET /api/me': [200, ME], 'DELETE /api/me': unauthorized });
+    await renderSettings();
+    fireEvent.click(await screen.findByRole('button', { name: 'Hapus akun' }));
+    fireEvent.click(button('Ya, hapus akun'));
+    expect(await screen.findByText('Sesi sudah berakhir. Masuk lagi.')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toContain('Akun belum dihapus.');
   });
 });

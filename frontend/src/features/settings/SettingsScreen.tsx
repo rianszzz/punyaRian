@@ -3,6 +3,7 @@ import { ArrowIcon, PinIcon, ShieldIcon } from '../../ui/icons';
 import { SaveFailed } from '../../ui/SaveFailed';
 import { Screen } from '../../ui/Screen';
 import { useRecorder } from '../../ui/useRecorder';
+import { AccountCard } from './AccountCard';
 import { DeleteData } from './DeleteData';
 import './settings.css';
 
@@ -136,17 +137,12 @@ export function SettingsScreen() {
               <li>Lokasi direkam hanya jika Anda mengizinkan.</li>
               <li>Koordinat dikirim ke Google hanya saat Anda meminta peta atau membuka Maps.</li>
               <li>Kecepatan tidak disimpan.</li>
+              <li>Ringkasan dikirim ke server hanya setelah Anda menyetujuinya di Bagikan.</li>
             </ul>
           </details>
         </section>
 
-        <section className="settings-card settings-account">
-          <h2>Akun Google (Opsional)</h2>
-          <p>
-            <strong>Belum tersedia.</strong> Login belum dibuat, jadi belum ada data yang bisa dibagikan. Pantau dan
-            riwayat jalan tanpa akun.
-          </p>
-        </section>
+        <AccountCard />
 
         <DeleteData running={snapshot.status === 'running'} shiftCount={shiftCount} recorder={recorder} onDone={load} />
       </div>

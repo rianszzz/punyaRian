@@ -71,7 +71,8 @@ export function DeleteData({
         >
           <p id="delete-question">
             <strong>Hapus semua shift, rekaman lokasi, dan persetujuan di HP ini?</strong> Tidak bisa dibatalkan.
-            {running && ' Shift yang sedang berjalan akan dihentikan.'}
+            {running && ' Shift yang sedang berjalan akan dihentikan.'} Ringkasan yang sudah dibagikan ke server tidak
+            ikut terhapus.
           </p>
           <button
             type="button"

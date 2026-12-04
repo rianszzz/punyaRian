@@ -158,7 +158,7 @@ export function SummaryScreen() {
           <>
             <Summary key={data.shift.id} {...data} />
             <div className="sh-actions">
-              <Link to="/komunitas/bagikan" className="sh-btn sh-brand sh-share">
+              <Link to="/komunitas/bagikan" state={{ shiftId }} className="sh-btn sh-brand sh-share">
                 Bagikan
                 <span>
                   <ArrowIcon />

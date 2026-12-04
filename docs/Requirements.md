@@ -74,6 +74,8 @@ Keputusan implementasi komunitas (T-42):
 - Jendela unggah: hari ini − 30 sampai hari ini (WIB). Semua POST/DELETE `/api` wajib `Content-Type: application/json` dan Origin tepercaya.
 - Keterbatasan yang harus disebut di teks persetujuan: baris lama tidak dihapus otomatis; hapus akun koordinator menghapus basecamp beserta kontribusi anggota lain; tag pengguna sama di semua basecamp pada hari yang sama.
 - Belum ada: keluar basecamp, keluarkan anggota, ganti kode undangan.
+- Warna sel heatmap = band yang paling banyak dilaporkan (seri: yang lebih buruk). **Menunggu konfirmasi Rian** (alternatif: band terburuk).
+- Koordinator tidak otomatis menjadi anggota; ada tombol "Ikut berbagi sebagai anggota".
 
 ## Non-fungsional
 

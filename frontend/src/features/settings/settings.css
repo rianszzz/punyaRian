@@ -254,3 +254,52 @@ summary > svg {
   color: var(--ink);
   font-weight: 700;
 }
+
+/* Signed in (design 11): email, withdraw, delete. */
+.settings-user {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.settings-user p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-withdraw {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 0;
+  border: 0;
+  border-block: 1px solid var(--border);
+  background: none;
+  text-align: left;
+}
+
+.settings-withdraw svg {
+  flex: none;
+}
+
+.settings-account .button-primary,
+.settings-account .button-secondary {
+  min-height: 48px;
+  margin-top: 12px;
+  border-radius: 16px; /* concentric: card radius - padding */
+}
+
+.settings-account .settings-confirm {
+  padding-top: 8px;
+}
+
+.settings-account .settings-outcome {
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}

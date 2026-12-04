@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getData } from '../data';
+import { fakeApi, ME, unauthorized } from '../test/api';
 import { App } from './App';
 
 function renderApp(path = '/', { skipSplash = true, onboarded = true } = {}) {
@@ -20,7 +21,10 @@ const dock = () => screen.getByRole('navigation', { name: 'Navigasi utama' });
 const menu = () => screen.getByRole('dialog', { hidden: true }) as HTMLDialogElement;
 const openMenu = () => fireEvent.click(screen.getByRole('button', { name: 'Buka menu' }));
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('welcome splash', () => {
   it('continues by itself after 2.4 s', () => {
@@ -33,13 +37,43 @@ describe('welcome splash', () => {
   });
 });
 
+describe('returning from Google', () => {
+  it('skips the splash once, and only once (T-41b)', () => {
+    fakeApi({ 'GET /api/me': unauthorized });
+    sessionStorage.setItem('oauth', '1');
+    renderApp('/komunitas', { skipSplash: false });
+    expect(title()).toBe('Komunitas');
+    expect(sessionStorage.getItem('oauth')).toBeNull();
+    cleanup();
+    renderApp('/komunitas', { skipSplash: false });
+    expect(screen.getByRole('button', { name: /lewati/i })).toBeTruthy();
+  });
+});
+
+describe('coordinator menu entry', () => {
+  const links = () => within(menu()).getAllByRole('link', { hidden: true }).map((link) => link.textContent);
+
+  it('is there only for a coordinator, and the server is not asked before the menu opens', async () => {
+    const api = fakeApi({ 'GET /api/me': [200, ME] });
+    renderApp();
+    expect(api.keys()).toEqual([]); // monitoring does not touch the account
+    await act(async () => openMenu());
+    expect(links()).toEqual(['Pantau', 'Riwayat', 'Komunitas', 'Pengaturan']);
+
+    api.routes['GET /api/me'] = [200, { ...ME, coordinated: [{ id: 'b1', name: 'B', inviteCode: 'ABCDEFGH23' }] }];
+    await act(async () => openMenu());
+    expect(links()).toEqual(['Pantau', 'Riwayat', 'Komunitas', 'Koordinator', 'Pengaturan']);
+    expect(within(dock()).getAllByRole('link')).toHaveLength(4);
+  });
+});
+
 describe('routing and dock', () => {
   it.each([
     ['/', 'Pantau'],
     ['/riwayat', 'Riwayat Shift'],
     ['/riwayat/1', 'Ringkasan Shift'],
     ['/komunitas', 'Komunitas'],
-    ['/komunitas/bagikan', 'Bagikan'],
+    ['/komunitas/bagikan', 'Bagikan Data'],
     ['/koordinator', 'Koordinator'],
     ['/pengaturan', 'Pengaturan'],
     ['/onboarding', 'Pantau paparan PM2.5 selama shift'],

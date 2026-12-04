@@ -2,7 +2,8 @@ import type { Ref } from 'react';
 import { NavLink } from 'react-router';
 import { Logo } from '../ui/Logo';
 import { useTheme } from '../ui/theme';
-import { NAV } from './nav';
+import { useSession } from '../ui/useSession';
+import { menuItems } from './nav';
 
 const THEMES = [
   { value: 'light', label: 'Terang' },
@@ -12,6 +13,8 @@ const THEMES = [
 // A modal <dialog> gives Escape, focus containment and focus return for free.
 export function Drawer({ ref }: { ref: Ref<HTMLDialogElement> }) {
   const [theme, setTheme] = useTheme();
+  const account = useSession(false); // asked for when the menu opens, not by monitoring
+  const coordinator = account.status === 'in' && account.me.coordinated.length > 0;
 
   return (
     <dialog
@@ -31,7 +34,7 @@ export function Drawer({ ref }: { ref: Ref<HTMLDialogElement> }) {
         </p>
 
         <nav aria-label="Menu samping">
-          {NAV.map(({ to, label, Icon }) => (
+          {menuItems(coordinator).map(({ to, label, Icon }) => (
             <NavLink key={to} to={to} end={to === '/'}>
               <Icon />
               {label}
