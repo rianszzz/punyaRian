@@ -1,9 +1,12 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import 'fake-indexeddb/auto';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { getData } from '../data';
 import { App } from './App';
 
-function renderApp(path = '/', { skipSplash = true } = {}) {
+function renderApp(path = '/', { skipSplash = true, onboarded = true } = {}) {
+  if (onboarded) localStorage.setItem('onboarded', '1');
   render(
     <MemoryRouter initialEntries={[path]}>
       <App />
@@ -39,7 +42,7 @@ describe('routing and dock', () => {
     ['/komunitas/bagikan', 'Bagikan'],
     ['/koordinator', 'Koordinator'],
     ['/pengaturan', 'Pengaturan'],
-    ['/onboarding', 'Selamat datang'],
+    ['/onboarding', 'Pantau paparan PM2.5 selama shift'],
     ['/tidak-ada', 'Pantau'],
   ])('%s shows %s', (path, expected) => {
     renderApp(path);
@@ -93,5 +96,48 @@ describe('side menu', () => {
     expect(dark.getAttribute('aria-pressed')).toBe('true');
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(localStorage.getItem('theme')).toBe('dark');
+  });
+});
+
+describe('onboarding gate', () => {
+  it.each(['/', '/riwayat', '/pengaturan'])('sends a first visit of %s to onboarding', (path) => {
+    renderApp(path, { onboarded: false });
+    expect(title()).toBe('Pantau paparan PM2.5 selama shift');
+    expect(document.title).toBe('Selamat datang · BreathSafe');
+  });
+
+  it('can skip location, and does not come back', () => {
+    const request = vi.spyOn(getData().recorder, 'setLocationConsent');
+    renderApp('/', { onboarded: false });
+    fireEvent.click(screen.getByRole('button', { name: 'Lewati Izin Lokasi' }));
+    expect(title()).toBe('Pantau');
+    expect(request).not.toHaveBeenCalled();
+    expect(localStorage.getItem('onboarded')).toBe('1');
+    cleanup();
+    renderApp('/', { onboarded: false });
+    expect(title()).toBe('Pantau');
+    request.mockRestore();
+  });
+
+  it('asks for location through the recorder, then goes on even if that fails', async () => {
+    const request = vi.spyOn(getData().recorder, 'setLocationConsent').mockRejectedValue(new Error('x'));
+    renderApp('/', { onboarded: false });
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: /Aktifkan Lokasi/ })));
+    expect(request).toHaveBeenCalledWith(true);
+    expect(title()).toBe('Pantau');
+    request.mockRestore();
+  });
+
+  it('still lets the rider in when storage is blocked', () => {
+    const blocked = () => {
+      throw new Error('SecurityError');
+    };
+    const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+    renderApp('/', { onboarded: false });
+    fireEvent.click(screen.getByRole('button', { name: 'Lewati Izin Lokasi' }));
+    expect(title()).toBe('Pantau');
+    get.mockRestore();
+    set.mockRestore();
   });
 });

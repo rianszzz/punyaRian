@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { CommunityScreen } from '../features/community/CommunityScreen';
 import { CoordinatorScreen } from '../features/community/CoordinatorScreen';
 import { ShareScreen } from '../features/community/ShareScreen';
 import { LiveScreen } from '../features/live/LiveScreen';
+import { readOnboarded, saveOnboarded } from '../features/settings/onboarded';
 import { OnboardingScreen } from '../features/settings/OnboardingScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { HistoryScreen } from '../features/shift/HistoryScreen';
@@ -14,8 +15,18 @@ import { Welcome } from './Welcome';
 export function App() {
   const [splash, setSplash] = useState(true);
   const endSplash = useCallback(() => setSplash(false), []);
+  const [onboarded, setOnboarded] = useState(readOnboarded);
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+
+  function finishOnboarding() {
+    saveOnboarded();
+    setOnboarded(true);
+    navigate('/', { replace: true });
+  }
 
   if (splash) return <Welcome onDone={endSplash} />;
+  if (!onboarded && pathname !== '/onboarding') return <Navigate to="/onboarding" replace />;
 
   return (
     <Routes>
@@ -28,7 +39,7 @@ export function App() {
         <Route path="koordinator" element={<CoordinatorScreen />} />
         <Route path="pengaturan" element={<SettingsScreen />} />
       </Route>
-      <Route path="onboarding" element={<OnboardingScreen />} />
+      <Route path="onboarding" element={<OnboardingScreen onDone={finishOnboarding} />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

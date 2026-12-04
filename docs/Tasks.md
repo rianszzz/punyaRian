@@ -33,13 +33,13 @@ Task selesai hanya jika kriteria terima lulus dan test dijalankan.
 - [x] T-30 `domain/`: koreksi, rata-rata, band (F-01..F-04) · *agen Domain* · test nilai batas
 - [x] T-31 `domain/`: berhenti aman dan episode merah (F-20..F-25) · *agen Domain*
 - [x] T-32 `data/`: simulator feed + IndexedDB (F-10..F-12, F-15) · *agen Data*
-- [~] T-33 Token dan komponen `ui/` dari desain · *agen UI*
-- [~] T-34a Layar tetap menyala (Wake Lock) selama shift, agar perekaman tidak terhenti · *agen UI*
-- [~] T-34 Layar Pantau + prompt masker (F-05, F-21..F-26) · *agen UI*
-- [~] T-35 Ringkasan, hotspot, riwayat (F-13, F-14) · *agen UI*
-- [~] T-37 Lokasi puncak, peta dengan persetujuan, buka di Maps (F-16..F-19a) · *agen Domain + UI* · test: tanpa request ke Google sebelum setuju
+- [x] T-33 Token dan komponen `ui/` dari desain · *agen UI*
+- [x] T-34a Layar tetap menyala (Wake Lock) selama shift, agar perekaman tidak terhenti · *agen UI*
+- [x] T-34 Layar Pantau + prompt masker (F-05, F-21..F-26) · *agen UI*
+- [x] T-35 Ringkasan, hotspot, riwayat (F-13, F-14) · *agen UI*
+- [x] T-37 Lokasi puncak, peta dengan persetujuan, buka di Maps (F-16..F-19a) · *agen Domain + UI* · test: tanpa request ke Google sebelum setuju
 - [ ] T-38 Rian membuat Maps Embed API key (billing aktif, batasi referrer + API) · *Rian*
-- [~] T-36 Onboarding dan pengaturan (F-12, F-15) · *agen UI*
+- [x] T-36 Onboarding dan pengaturan (F-12, F-15) · *agen UI*
 
 ## Fase 4 — Akun dan komunitas
 
@@ -56,7 +56,7 @@ Task selesai hanya jika kriteria terima lulus dan test dijalankan.
 - [ ] T-51 Review keamanan: scan secret di bundle dan history, authz, validasi · *agen Security*
 - [ ] T-52 Review kedua kode · *agy*
 - [ ] T-53 README: setup, login opsional, pengungkapan bantuan AI · *utama*
-- [ ] T-54 Uji di HP Android Chrome asli · *Rian/Mirza*
+- [ ] T-54 Uji di HP Android Chrome asli · *Rian/Mirza* — wajib cek: (1) `coords.speed` dan posisi saat diam (prompt masker), (2) lokasi puncak terekam saat berhenti (posisi >15 dtk dibuang), (3) layar tetap menyala, (4) "Buka di Maps"
 
 ## Fase 6 — Final Day (hanya jika lolos)
 

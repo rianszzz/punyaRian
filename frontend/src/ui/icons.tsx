@@ -53,3 +53,68 @@ export const MenuIcon = () => (
     <path d="M2 4.2h16M2 10h16M2 15.8h16" strokeWidth="2.2" />
   </Icon>
 );
+
+export const ArrowIcon = () => (
+  <Icon>
+    <path d="M3 10h13.5M11 4.8l6 5.2-6 5.2" />
+  </Icon>
+);
+
+export const PlayIcon = () => (
+  <Icon>
+    <path d="M5.4 2.6L17 10 5.4 17.4z" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+export const StopIcon = () => (
+  <Icon>
+    <rect x="4.6" y="4.6" width="10.8" height="10.8" rx="3" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+export const PinIcon = () => (
+  <Icon>
+    <circle cx="10" cy="7.6" r="6" />
+    <circle cx="10" cy="7.6" r="2" fill="currentColor" stroke="none" />
+    <path d="M4.8 11.6L10 18.4l5.2-6.8" />
+  </Icon>
+);
+
+export const ShieldIcon = () => (
+  <Icon>
+    <path d="M10 1.4l8 2.8v6.8l-8 7.6-8-7.6V4.2z" />
+    <path d="M6 9.6l2.8 2.8 5.2-5.6" />
+  </Icon>
+);
+
+export const ClockIcon = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="8" />
+    <path d="M10 5.6v4.8l3.6 1.6" />
+  </Icon>
+);
+
+export const DropletIcon = () => (
+  <Icon>
+    <path d="M10 1.8l6.8 9.6L14 18.2H6l-2.8-6.8z" />
+  </Icon>
+);
+
+export const WaveIcon = () => (
+  <Icon>
+    <path d="M1.6 10.6h3.6l2.8-7 3.6 12.8 3.2-8.8 3.6 3h0" />
+  </Icon>
+);
+
+export const CheckIcon = () => (
+  <Icon>
+    <path d="M2.4 10.4L8 16 17.6 3.6" />
+  </Icon>
+);
+
+export const MaskIcon = () => (
+  <Icon>
+    <path d="M2 5.2L10 2.8l8 2.4-1.2 8.8L10 17.2 3.2 14z" />
+    <path d="M5.2 10h9.6M6 13.2h8" />
+  </Icon>
+);

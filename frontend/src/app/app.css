@@ -49,8 +49,7 @@ html:has(dialog[open]) {
 
 /* ---------- layout and screen header ---------- */
 
-.shell,
-.standalone {
+.shell {
   position: relative;
   max-width: 480px;
   min-height: 100dvh;
@@ -59,10 +58,6 @@ html:has(dialog[open]) {
 
 .shell main {
   padding: calc(env(safe-area-inset-top) + 12px) var(--margin) calc(env(safe-area-inset-bottom) + 106px);
-}
-
-.standalone {
-  padding: calc(env(safe-area-inset-top) + 12px) var(--margin) 22px;
 }
 
 .screen-header {
@@ -115,16 +110,72 @@ html:has(dialog[open]) {
   color: var(--ink-muted);
 }
 
-.button-primary {
+.button-primary,
+.button-secondary {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
   min-height: 56px;
   margin-top: 20px;
+  border: 0;
   border-radius: var(--r-pill);
+  font-weight: 700;
+  text-align: center;
+}
+
+.button-primary {
   background: var(--brand-gradient);
   color: var(--on-brand);
-  font-weight: 700;
+}
+
+.button-secondary {
+  min-height: 48px;
+  border: 1.5px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.button-primary:disabled,
+.button-secondary:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* Primary button with a round icon at its right end; the label centres in what is left. */
+.button-badged {
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px 0 24px;
+}
+
+.button-badged > :first-child {
+  flex: 1;
+}
+
+.button-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--brand-chip);
+  color: var(--on-band);
+}
+
+.notice {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.notice .button-secondary {
+  margin-top: 12px;
+  border-radius: 16px; /* concentric: card radius - padding */
 }
 
 .menu-button {

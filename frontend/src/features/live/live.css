@@ -1,0 +1,363 @@
+/* Geometry from design/export/02..05 (390 px wide). */
+
+.live-greeting,
+.live-status {
+  flex: 1;
+}
+
+.live-greeting {
+  display: grid;
+  line-height: 1.35;
+}
+
+.live-greeting span {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.live-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.live-status::before,
+.live .dot {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1.4px solid var(--ink);
+  border-radius: 50%;
+  background: var(--aqua);
+}
+
+.live .icon-circle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--mist);
+  color: var(--ink);
+}
+
+/* ---------- hero ---------- */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 20px;
+  border-radius: var(--r-card);
+}
+
+/* Two soft depth circles behind the content. */
+.hero::before,
+.hero::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+}
+
+.hero::before {
+  top: -70px;
+  right: -70px;
+  width: 210px;
+  height: 210px;
+}
+
+.hero::after {
+  bottom: -34px;
+  left: -60px;
+  width: 160px;
+  height: 160px;
+}
+
+.hero-idle {
+  background: linear-gradient(var(--aqua), var(--mist));
+}
+
+.hero-idle::before {
+  background: color-mix(in srgb, var(--mist) 40%, transparent);
+}
+
+.hero-idle::after {
+  background: color-mix(in srgb, var(--surface) 34%, transparent);
+}
+
+/* On a band colour the design is the same in both themes. */
+.hero-band {
+  color-scheme: light;
+  color: var(--on-band);
+}
+
+.hero-band::before {
+  background: rgb(255 255 255 / 0.22);
+}
+
+.hero-band::after {
+  background: rgb(255 255 255 / 0.16);
+}
+
+.hero-green {
+  background: var(--band-green);
+}
+
+.hero-yellow {
+  background: var(--band-yellow);
+}
+
+.hero-red {
+  background: var(--band-red);
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 42px;
+}
+
+.hero-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 16px 0 12px;
+  border-radius: 12px; /* concentric: card radius - padding */
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.hero-band .hero-pill {
+  min-width: 134px;
+  min-height: 42px;
+  padding-left: 10px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.hero-pill > span[aria-hidden] {
+  display: flex;
+}
+
+.hero-top .icon-circle {
+  width: 40px;
+  height: 40px;
+  background: var(--surface);
+}
+
+.hero-caption {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hero-value {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  margin-top: 20px;
+  line-height: 1;
+}
+
+.hero-value span {
+  font-size: 84px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-value small {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* 100,0 and above must still fit a 320 px phone. */
+@media (max-width: 359px) {
+  .hero-value span {
+    font-size: 72px;
+  }
+}
+
+.hero h2 {
+  margin: 14px 0 0;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.hero-idle h2 {
+  font-size: 24px;
+}
+
+.hero-idle h2 + p {
+  margin-top: 8px;
+  font-size: 15px;
+}
+
+.hero-action {
+  min-height: 68px;
+  margin-top: 22px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.45);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* ---------- bento ---------- */
+
+.bento {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.tile {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 12px 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+
+.tile-label {
+  padding-top: 4px;
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tile strong {
+  grid-column: 1 / -1;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile-note {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.tile-mist,
+.tile-aqua {
+  border-color: transparent;
+}
+
+.tile-mist {
+  background: var(--mist);
+}
+
+.tile-aqua {
+  background: var(--aqua);
+}
+
+.tile-mist :is(.tile-label, .tile-note),
+.tile-aqua :is(.tile-label, .tile-note) {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tile-mist .icon-circle,
+.tile-aqua .icon-circle {
+  background: var(--surface);
+}
+
+@media (max-width: 359px) {
+  .tile {
+    padding-inline: 10px;
+  }
+
+  .tile-label {
+    font-size: 12px;
+  }
+
+  .tile .icon-circle {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+/* ---------- info and trend strips ---------- */
+
+.info-card,
+.trend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+
+.info-card .icon-circle {
+  width: 44px;
+  height: 44px;
+  background: color-mix(in srgb, var(--aqua) 40%, var(--surface));
+}
+
+.info-card p,
+.trend p {
+  display: grid;
+  gap: 4px;
+}
+
+.info-card strong {
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.info-card p span,
+.trend p span {
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.trend {
+  justify-content: space-between;
+}
+
+.trend strong {
+  font-size: 13px;
+}
+
+.trend svg {
+  flex: none;
+}
+
+.trend-empty {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.live-message:not(:empty) {
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.live > .button-primary {
+  margin-top: 16px;
+}
