@@ -157,13 +157,13 @@ Rocket Loader dan Auto Minify **mati** (merusak CSP/PWA).
 - Header nginx: CSP `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: geolocation=(self), bluetooth=(self), camera=(), microphone=()`, HSTS.
 - IP klien dari `CF-Connecting-IP`, dipercaya **hanya** dari alamat tetap container `cloudflared` (jaringan compose bersubnet tetap), bukan dari seluruh jaringan Docker. Rate limit nginx untuk `/api/`.
 - nginx me-resolve `api` saat runtime (`resolver 127.0.0.11 valid=10s` + variabel upstream); `api` punya healthcheck `/api/health` dan `web` menunggunya.
-- Cache: `/assets/*` `public, max-age=31536000, immutable`; `index.html`, `sw.js`, `registerSW.js`, manifest `no-cache`; `/api/*` `no-store`.
+- Cache: `/assets/*` `public, max-age=31536000, immutable`; `index.html`, `sw.js`, `registerSW.js`, manifest `no-cache, no-transform` (agar Cloudflare tidak menyisipkan script analitik, NF-08); `/api/*` `no-store`.
 - Header keamanan ditaruh di satu snippet yang di-`include` di **setiap** `location` yang memakai `add_header` (jika tidak, nginx menggugurkannya).
 - Cookie sesi `httpOnly`, `Secure` saat `APP_URL` https, `SameSite=Lax`. better-auth memeriksa origin.
 - Body maksimum 64 KB. Validasi `zod`. Query selalu berparameter.
 - Container non-root, tanpa secret di image atau layer.
 - Log tidak memuat token, cookie, email, atau koordinat.
-- **Data yang disimpan better-auth** selain akun: `ipAddress` dan `userAgent` di `session`, serta `idToken` Google (tidak terenkripsi) di `account`. Wajib diputuskan sebelum login dibuka untuk pengguna (task T-41a): matikan/kosongkan, atau sebut di teks persetujuan.
+- **Minimalisasi data login (T-41a, selesai):** `ipAddress`/`userAgent` sesi dan `accessToken`/`refreshToken`/`idToken` Google dikosongkan sebelum disimpan (`databaseHooks`). Yang tersimpan hanya akun (nama, email, foto profil), sesi, basecamp, dan kontribusi pseudonim.
 
 ## 9. Kualitas dan pengujian
 

@@ -30,9 +30,9 @@ Task selesai hanya jika kriteria terima lulus dan test dijalankan.
 
 ## Fase 3 — Fitur rider (paralel setelah T-20)
 
-- [ ] T-30 `domain/`: koreksi, rata-rata, band (F-01..F-04) · *agen Domain* · test nilai batas
-- [ ] T-31 `domain/`: berhenti aman dan episode merah (F-20..F-25) · *agen Domain*
-- [ ] T-32 `data/`: simulator feed + IndexedDB (F-10..F-12, F-15) · *agen Data*
+- [~] T-30 `domain/`: koreksi, rata-rata, band (F-01..F-04) · *agen Domain* · test nilai batas
+- [~] T-31 `domain/`: berhenti aman dan episode merah (F-20..F-25) · *agen Domain*
+- [~] T-32 `data/`: simulator feed + IndexedDB (F-10..F-12, F-15) · *agen Data*
 - [ ] T-33 Token dan komponen `ui/` dari desain · *agen UI*
 - [ ] T-34 Layar Pantau + prompt masker (F-05, F-21..F-26) · *agen UI*
 - [ ] T-35 Ringkasan, hotspot, riwayat (F-13, F-14) · *agen UI*
