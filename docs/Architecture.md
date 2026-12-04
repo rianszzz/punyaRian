@@ -23,9 +23,9 @@ Prinsip: **HP adalah sumber kebenaran data pribadi.** Server hanya menyimpan aku
 
 | Bagian | Pilihan | Alasan |
 | --- | --- | --- |
-| Frontend | Vite + React + TypeScript, `vite-plugin-pwa` | Ringan, PWA tanpa app store |
+| Frontend | Vite + React + JavaScript (JSX), `vite-plugin-pwa` | Ringan, PWA tanpa app store |
 | Penyimpanan HP | IndexedDB via `idb` | Log shift besar, bertahan setelah reload |
-| Backend | Node 22 + Hono + TypeScript | Kecil dan mudah dibaca |
+| Backend | Node 22 + Hono + JavaScript (ESM), tanpa build step | Kecil dan mudah dibaca |
 | Auth | `better-auth` (Google provider) | State, PKCE, sesi, dan cookie tidak ditulis sendiri |
 | Database | Supabase Postgres (diputuskan 4 Des) | Dipakai sebagai Postgres saja; detail dan deployment di `TRD.md` |
 | Validasi | `zod` | Di batas API |
@@ -33,45 +33,69 @@ Prinsip: **HP adalah sumber kebenaran data pribadi.** Server hanya menyimpan aku
 
 Tidak dipakai (sengaja): state manager global, ORM besar, library peta/chart (cukup SVG), monorepo tooling.
 
-## Struktur folder (boilerplate)
+## Struktur folder
 
 ```
 frontend/
   src/
-    app/              # routing, layout, bottom nav
+    main.jsx          # titik masuk
+    app/              # routing, layout, bottom nav, menu geser, welcome
     features/
-      live/           # layar pantau
-      shift/          # log, ringkasan, riwayat
+      live/           # layar pantau, wake lock
+      shift/          # ringkasan, riwayat
       mask-check/     # prompt berhenti aman
       community/      # berbagi opt-in, dashboard koordinator
-      settings/       # perangkat, persetujuan, hapus data
-    domain/           # TS murni tanpa React/DOM: band, koreksi, rata-rata, stop, ringkasan
-    data/             # feed (simulator | bluetooth), IndexedDB, klien API
-    ui/               # komponen dan token desain bersama
+      settings/       # onboarding, persetujuan, hapus data, akun
+    domain/           # JS murni tanpa React/DOM: band, koreksi, rata-rata, stop, ringkasan, komunitas;
+                      # position.js (posisi, label area), copy.js (teks bersama)
+    data/             # feed (simulator; Bluetooth menyusul), geolokasi, perekam, IndexedDB (store.js),
+                      # klien API (api.js), operasi akun (account.js), sesi (session.js)
+    ui/               # komponen, hook, tema, dan CSS bersama (tokens.css, base.css)
+    test/             # alat bantu test
   .env.example        # hanya nilai publik
 backend/
   src/
-    routes/           # HTTP: parse, validasi, panggil service
-    services/         # aturan bisnis (basecamp, kontribusi, agregasi)
-    db/               # skema dan query
-    auth.ts           # konfigurasi better-auth
-    env.ts            # validasi env saat start (gagal cepat)
-    app.ts            # app Hono (bisa dites tanpa listen)
-    server.ts         # listen
+    server.js         # listen
+    app.js            # app Hono: middleware dan rute (bisa dites tanpa listen)
+    env.js            # validasi env saat start (gagal cepat)
+    auth.js           # konfigurasi better-auth, origin tepercaya
+    guards.js         # CSRF, sesi, rate limit, validasi body
+    errors.js         # bentuk error, log aman
+    days.js           # tanggal WIB, jendela 30 hari
+    health.js         # /api/health, /api/health/ready
+    me.js             # /api/me
+    basecamps.js      # /api/basecamps
+    contributions.js  # /api/contributions, contributor_tag, ambang privasi
+    db/
+      pool.js         # koneksi dan transaksi
+      migrate.js      # penjalan migrasi
+  migrations/         # NNN_nama.sql
+  test/               # *.test.js
   .env.example        # nama variabel saja, tanpa nilai rahasia
 ```
 
 ## Aturan kode
 
-1. `domain/` tidak mengimpor React, DOM, atau jaringan. Setiap modulnya punya `*.test.ts`.
-2. Arah dependensi: `features → domain | data | ui`. Feature tidak saling mengimpor.
-3. Backend: `routes → services → db`. Query SQL hanya di `db/` dan selalu berparameter.
-4. File per tanggung jawab; pecah jika sulit dibaca (patokan ±200 baris).
-5. Abstraksi baru hanya jika sudah ada dua pemakai. Satu pengecualian: antarmuka `Feed` (simulator sekarang, Bluetooth saat Final Day).
+Kode ditulis dalam JavaScript (JS/JSX) dengan typedef JSDoc singkat. Tidak ada pengecekan tipe maupun `tsconfig`, jadi **test adalah jaring pengaman**.
 
-```ts
-type Reading = { t: number; pm25: number; pm10: number; temp: number; rh: number };
-type Feed = { start(onReading: (r: Reading) => void): () => void }; // mengembalikan stop()
+1. `domain/` tidak mengimpor React, DOM, atau jaringan. Setiap modul berlogika punya `*.test.js` (`copy.js` hanya konstanta teks).
+2. Arah dependensi: `app → features | ui | data`, `features → domain | data | ui`, `ui → domain | data`, `data → domain`. Feature tidak saling mengimpor: yang dipakai bersama ditaruh di `ui/` (komponen, hook, `base.css`) atau `domain/` (fakta domain).
+3. Di frontend:
+   - Operasi akun dan server (gabung/buat basecamp, bagikan, tarik persetujuan, ringkasan, keluar, hapus akun) lewat `data/account.js`, yang juga menjalankan langkah lanjutannya (sesi, persetujuan).
+   - Status "belum tersimpan" dimiliki store (`unsaved()` dan `subscribe()`); UI hanya membacanya.
+   - Layar membaca shift lewat recorder (`listShifts`, `getShift`, `getMinutes`), yang menunggu pemulihan shift terputus selesai (di dalam `data/`). Menghapus juga lewat recorder.
+4. Backend: satu modul per fitur di `src/` (rute, validasi, aturan bisnis, dan SQL-nya); tidak ada lapisan `routes`/`services`. `db/` hanya koneksi dan migrasi. SQL selalu berparameter.
+5. File per tanggung jawab; pecah jika sulit dibaca (patokan ±200 baris).
+6. Abstraksi baru hanya jika sudah ada dua pemakai. Satu pengecualian: antarmuka `Feed` (simulator sekarang, Bluetooth saat Final Day).
+
+```js
+/** @typedef {{ t: number, pm25: number, pm10: number, temp: number, rh: number }} Reading */
+/**
+ * @typedef {object} Feed
+ * @property {(onReading: (reading: Reading) => void) => () => void} start Mengembalikan stop().
+ * @property {boolean} simulated Menentukan label "DATA SIMULASI".
+ * @property {() => number} [now] Hanya untuk feed berjam sendiri (simulator dipercepat).
+ */
 ```
 
 ## Model data

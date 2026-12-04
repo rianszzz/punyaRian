@@ -87,6 +87,6 @@ Keputusan implementasi komunitas (T-42):
 | NF-04 | Semua input API divalidasi di server; cek otorisasi di server; rate limit pada endpoint tulis |
 | NF-05 | Band tidak hanya dibedakan warna: selalu ada teks dan ikon; kontras WCAG AA; target sentuh ≥48 px |
 | NF-06 | Band terbaca ≤2 detik (uji rider) |
-| NF-07 | TypeScript strict; logika domain murni dan teruji |
+| NF-07 | JavaScript dengan typedef JSDoc singkat (tanpa pengecekan tipe); logika domain murni dan teruji |
 | NF-09 | Mode terang dan gelap; default mengikuti HP, pilihan manual disimpan. Kontras WCAG AA di keduanya |
 | NF-08 | Tidak ada pelacak. Lokasi hanya sampai ke pihak ketiga (Google) atas tindakan rider: "Tampilkan peta" yang diingat (F-18) atau "Buka di Maps" (F-19) |
