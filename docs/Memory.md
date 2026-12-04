@@ -42,6 +42,14 @@ Urutan baca: `Memory.md` → `Tasks.md` → `Requirements.md` → `Architecture.
 - Tautan prototipe desain dibagikan langsung ke tim (tidak dicatat di repo).
 - Jangan menyentuh FigCraft saat `build.py` berjalan (±1–2 menit per tema).
 
+## Infrastruktur (4 Des 2026)
+
+- Kontrak teknis: `docs/TRD.md`. Deploy: Docker Compose (nginx + api) + Cloudflare Tunnel, domain `breathsafe.web.id` (registrar Exabytes; DNS Cloudflare dipasang Rian).
+- Supabase: proyek `breathsafe` (Singapura), dipakai sebagai Postgres saja.
+- Secret hanya di `backend/.env` dan `deploy/.env`; jangan dibaca ke chat atau dicetak.
+- Docker: Colima (`colima start`). `~/.docker/config.json` masih `credsStore: desktop` sisa Docker Desktop; lihat `deploy/README.md`.
+- Jalankan: `docker compose -f deploy/compose.yaml up -d --build` → http://localhost:8080 (butuh `GOOGLE_CLIENT_ID/SECRET` di `backend/.env`).
+
 ## Utang yang harus dilunasi
 
 - README: isi bagian setup, jelaskan login opsional, **ungkapkan bantuan AI untuk kode dan desain** (diwajibkan deklarasi lomba).

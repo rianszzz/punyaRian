@@ -12,14 +12,19 @@ Task selesai hanya jika kriteria terima lulus dan test dijalankan.
 
 - [x] T-10 Buat 12 layar + lembar token di FigCraft sesuai `Design.md` · *agy*
 - [x] T-11 Review: kontras, target sentuh, label simulasi, warna band tidak dipakai dekorasi · *utama*
-- [ ] T-12 **Persetujuan Rian** · *Rian*
+- [x] T-12 **Desain disetujui tim** (4 Des 2026) · *Rian*
 
 **Tidak ada kode sebelum T-12.**
 
 ## Fase 2 — Fondasi
 
-- [ ] T-20 Boilerplate `frontend/` (Vite, React, TS strict, Vitest, PWA) sesuai `Architecture.md` · *agen FE* · build + test lulus
-- [ ] T-21 Boilerplate `backend/` (Hono, TS, Vitest, validasi env, `.env.example`) · *agen BE* · gagal start jika env kurang
+- [x] T-15 `docs/TRD.md`, direview agy · *utama*
+- [x] T-16 Proyek Supabase `breathsafe` (Singapura, Data API mati), `backend/.env`, migrasi diterapkan · *utama*
+- [x] T-17 Dockerfile, nginx, compose, Cloudflare Tunnel (uji lokal lulus; tunnel belum dinyalakan) · *agen Infra*
+- [ ] T-18 Rian: tambah `breathsafe.web.id` ke Cloudflare, buat tunnel, isi `deploy/.env` · *Rian* (langkah di `deploy/README.md`)
+
+- [x] T-20 Boilerplate `frontend/` (Vite, React, TS strict, Vitest, PWA) sesuai `Architecture.md` · *agen FE* · build + test lulus
+- [x] T-21 Boilerplate `backend/` (Hono, TS, Vitest, validasi env, `.env.example`) · *agen BE* · gagal start jika env kurang
 
 ## Fase 3 — Fitur rider (paralel setelah T-20)
 
@@ -37,6 +42,8 @@ Task selesai hanya jika kriteria terima lulus dan test dijalankan.
 
 - [ ] T-40 Rian membuat OAuth Client di Google Cloud Console, isi `backend/.env` · *Rian* (secret tidak dikirim lewat chat)
 - [ ] T-41 Auth better-auth + Google, cookie sesi (F-30, F-36, NF-03) · *agen BE*
+- [ ] T-41a Privasi: jangan simpan IP/user-agent sesi dan `idToken` (atau sebut di persetujuan) · *agen BE*
+- [ ] T-41b Welcome tidak diputar ulang setelah redirect OAuth · *agen FE*
 - [ ] T-42 Basecamp, kontribusi, agregasi ambang 3 (F-31..F-35, NF-04) · *agen BE* · test otorisasi dan ambang
 - [ ] T-43 Layar bagikan dan koordinator · *agen FE*
 

@@ -120,4 +120,4 @@ Dock (rider): **Pantau · Riwayat · Komunitas · Pengaturan**.
 ## Status persetujuan
 
 - [x] Draf v3 selesai (3 Des 2026, dibuat agy, direview Claude)
-- [ ] Disetujui Rian
+- [x] Disetujui tim (4 Des 2026)

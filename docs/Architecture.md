@@ -11,7 +11,7 @@ flowchart LR
   end
   P -- "opt-in: tanggal, jam, area, band" --> API
   subgraph Server
-    API[API Hono] --> SQL[(SQLite)]
+    API[API Hono] --> SQL[(Supabase Postgres)]
   end
   API <--> G[Google OAuth]
   C[Koordinator] --> API
@@ -27,7 +27,7 @@ Prinsip: **HP adalah sumber kebenaran data pribadi.** Server hanya menyimpan aku
 | Penyimpanan HP | IndexedDB via `idb` | Log shift besar, bertahan setelah reload |
 | Backend | Node 22 + Hono + TypeScript | Kecil dan mudah dibaca |
 | Auth | `better-auth` (Google provider) | State, PKCE, sesi, dan cookie tidak ditulis sendiri |
-| Database | SQLite | Cukup untuk demo dan pilot. Pindah ke Postgres jika perlu banyak instance |
+| Database | Supabase Postgres (diputuskan 4 Des) | Dipakai sebagai Postgres saja; detail dan deployment di `TRD.md` |
 | Validasi | `zod` | Di batas API |
 | Test | Vitest | Satu runner untuk dua folder |
 
@@ -81,7 +81,7 @@ type Feed = { start(onReading: (r: Reading) => void): () => void }; // mengembal
 - `minutes`: shiftId, t, pm25Raw, pm25, pm10, temp, rh, band, lat?, lon?
 - `consent`: location, share, map, waktu persetujuan
 
-**Server (SQLite)**
+**Server (Postgres, schema `breathsafe`)**
 - tabel `better-auth`: user, session, account
 - `basecamp`: id, name, invite_code, coordinator_id
 - `membership`: user_id, basecamp_id
@@ -120,6 +120,6 @@ type Feed = { start(onReading: (r: Reading) => void): () => void }; // mengembal
 
 PMS5003 (50×38×21 mm, 0–500 µg/m³), blower BLDC 5 V, AHT20 (I²C), Seeed XIAO nRF52840 (BLE 5), 3 LED, Li-Po 5.000 mAh di pinggang. Estimasi runtime ≈13,5 jam (asumsi belum diukur). Device membuang frame dengan checksum gagal.
 
-## Belum diputuskan
+## Deployment
 
-Hosting produksi. SQLite butuh server dengan disk persisten (bukan serverless Vercel). Putuskan sebelum deploy.
+Docker Compose (nginx + api) di balik Cloudflare Tunnel, domain `breathsafe.web.id`. Lihat `TRD.md`.
