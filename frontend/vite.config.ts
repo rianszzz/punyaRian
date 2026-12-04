@@ -26,6 +26,10 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // 'autoUpdate' only sets these itself when injectRegister is 'auto'. Without them a new
+        // version waits until every tab is closed. No forced reload: that would end a running shift.
+        skipWaiting: true,
+        clientsClaim: true,
         navigateFallbackDenylist: [/^\/api\//], // never hijack the OAuth callback
         globPatterns: ['**/*.{js,css,html,png,webp}', '**/inter-latin*.woff2'],
       },
