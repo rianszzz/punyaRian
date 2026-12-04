@@ -100,6 +100,10 @@ describe('mask prompt (F-21..F-23)', () => {
     expect(run([speed(11_000), speed(12_000), band(12_000, 'red')], left).prompt).toBe(true);
   });
 
+  it('forgets the stop but not the episode when location is revoked', () => {
+    expect(run([{ type: 'locationOff' }], prompted)).toEqual({ ...initialMaskCheck, band: 'red', reminded: true });
+  });
+
   it('keeps the same episode across a data gap', () => {
     const state = run(
       [{ type: 'dismiss' }, band(11_000, null), band(12_000, 'red'), ...stopped(11_000, 30_000)],

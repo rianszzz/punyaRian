@@ -1,6 +1,21 @@
 import { openDB } from 'idb';
 
-/** `at` is when the choice was last made, null if never asked. */
+/**
+ * endedAt is null while the shift runs.
+ * @typedef {{ id: string, startedAt: number, endedAt: number | null, simulated: boolean,
+ *   peak: import('../domain/summary').Peak | null }} Shift
+ */
+/**
+ * `at` is when the choice was last made, null if never asked.
+ * @typedef {Record<'location' | 'share' | 'map', { granted: boolean, at: number | null }>} Consent
+ */
+/**
+ * saveShift, flush and setConsent never reject: they resolve false while something is only in memory.
+ * deleteShift and clear reject if the delete did not happen. listShifts, getShift and getMinutes reject
+ * only if storage cannot be read and memory has nothing to give. getConsent never rejects (unknown means
+ * not granted). unsaved() changes only between operations, and subscribe() reports each change.
+ * @typedef {ReturnType<typeof createStore>} Store
+ */
 
 const noConsent = () => ({
   location: { granted: false, at: null },
@@ -19,10 +34,20 @@ export function createStore(name = 'breathsafe') {
   const pending = new Map();
   let pendingConsent = null;
   let queue = Promise.resolve();
+  let unsaved = false;
+  const listeners = new Set();
+
+  /** Between operations only: a write still in progress is not "unsaved". */
+  function settle() {
+    const next = pending.size > 0 || pendingConsent !== null;
+    if (next === unsaved) return;
+    unsaved = next;
+    listeners.forEach((listener) => listener());
+  }
 
   /** One operation at a time, so a delete cannot be undone by an earlier write. */
   function serial(operation) {
-    const result = queue.then(operation);
+    const result = queue.then(operation).finally(settle);
     queue = result.catch(() => {});
     return result;
   }
@@ -104,7 +129,11 @@ export function createStore(name = 'breathsafe') {
   }
 
   return {
-    /** Resolves false if the data is only in memory for now. */
+    /**
+     * Resolves false if the data is only in memory for now.
+     * @param {Shift} shift
+     * @param {import('../domain/average').Minute} [minute]
+     */
     saveShift(shift, minute) {
       return serial(() => {
         const entry = pending.get(shift.id) ?? { shift, minutes: new Map() };
@@ -115,10 +144,15 @@ export function createStore(name = 'breathsafe') {
       });
     },
     flush: () => serial(write),
-    /** True while something has not reached IndexedDB. */
-    unsaved: () => pending.size > 0 || pendingConsent !== null,
+    /** True while something has not reached IndexedDB: closing the app now would lose it. */
+    unsaved: () => unsaved,
+    /** Called when unsaved() changes. */
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
 
-    /** Newest first. */
+    /** Newest first. @returns {Promise<Shift[]>} */
     listShifts() {
       return serial(async () => {
         const stored = await read((d) => d.getAll('shifts'), [], pending.size > 0);
@@ -127,10 +161,11 @@ export function createStore(name = 'breathsafe') {
         return [...all.values()].sort((a, b) => b.startedAt - a.startedAt);
       });
     },
+    /** @returns {Promise<Shift | undefined>} */
     getShift(id) {
       return serial(async () => pending.get(id)?.shift ?? (await read((d) => d.get('shifts', id), undefined, false)));
     },
-    /** In time order. */
+    /** In time order. @returns {Promise<import('../domain/average').Minute[]>} */
     getMinutes(shiftId) {
       return serial(async () => {
         const entry = pending.get(shiftId);
@@ -167,6 +202,7 @@ export function createStore(name = 'breathsafe') {
       });
     },
 
+    /** @returns {Promise<Consent>} */
     getConsent: () => serial(readConsent),
     /** Resolves false if the choice could not be saved and will not survive a reload. */
     setConsent(key, granted) {

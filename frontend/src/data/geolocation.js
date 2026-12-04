@@ -1,7 +1,17 @@
-/** speed is metres per second, null when the phone does not know it. */
+/**
+ * speed is metres per second, null when the phone does not know it.
+ * @typedef {import('../domain/position').Position & { speed: number | null }} Fix
+ */
+/**
+ * watch() returns stop(); onError(true) means permission is denied or there is no geolocation.
+ * request() triggers the browser's prompt and resolves false only if location is refused or missing.
+ * @typedef {{ watch: (onFix: (fix: Fix) => void, onError: (denied: boolean) => void) => () => void,
+ *   request: () => Promise<boolean> }} Geo
+ */
 
 const PERMISSION_DENIED = 1;
 
+/** @returns {Geo} */
 export function browserGeolocation(api = globalThis.navigator?.geolocation) {
   return {
     watch(onFix, onError) {

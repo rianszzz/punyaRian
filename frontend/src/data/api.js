@@ -1,6 +1,21 @@
 // The same-origin API (TRD 4). The session is an httpOnly cookie: no token or account data is
 // kept on the phone, and the service worker does not cache /api. Monitoring never calls this.
 import { MAX_ROWS } from '../domain/community';
+import { SERVER_UNREACHABLE_COPY, SESSION_EXPIRED_COPY } from '../domain/copy';
+
+/** @typedef {{ id: string, name: string }} Basecamp */
+/** @typedef {Basecamp & { inviteCode: string }} CoordinatedBasecamp */
+/**
+ * GET /api/me
+ * @typedef {{ id: string, name: string, email: string, memberships: Basecamp[],
+ *   coordinated: CoordinatedBasecamp[] }} Me
+ */
+/**
+ * GET /api/basecamps/:id/summary
+ * @typedef {{ basecamp: Basecamp, minContributors: number, from: string, to: string,
+ *   cells: import('../domain/community').Cell[] }} BasecampSummary
+ */
+/** DELETE /api/me and /api/contributions. @typedef {{ deletedContributions: number }} Deleted */
 
 /** status 0: the server was not reached. */
 export class ApiError extends Error {
@@ -16,8 +31,8 @@ export class ApiError extends Error {
 
 export function errorText(error) {
   const status = error instanceof ApiError ? error.status : -1;
-  if (status === 0) return 'Server tidak bisa dihubungi. Cek koneksi internet lalu coba lagi.';
-  if (status === 401) return 'Sesi sudah berakhir. Masuk lagi.';
+  if (status === 0) return `${SERVER_UNREACHABLE_COPY} Cek koneksi internet lalu coba lagi.`;
+  if (status === 401) return SESSION_EXPIRED_COPY;
   if (status === 429) return 'Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.';
   return 'Server belum bisa memproses permintaan. Coba lagi.';
 }
@@ -31,7 +46,7 @@ async function request(method, path, body) {
       // The server refuses a write without this header, body or not.
       headers: method === 'GET' ? undefined : { 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout?.(15_000),
+      signal: AbortSignal.timeout(15_000),
     });
   } catch {
     throw new ApiError(0, 'offline');
@@ -46,15 +61,27 @@ async function request(method, path, body) {
   return data;
 }
 
+// Screens change things through account.js, which adds the steps that must follow.
+/** @returns {Promise<Me>} */
 export const getMe = () => request('GET', '/me');
+/** @returns {Promise<Deleted>} */
 export const deleteAccount = () => request('DELETE', '/me');
+/** @returns {Promise<Deleted>} */
 export const withdrawContributions = () => request('DELETE', '/contributions');
+/** @returns {Promise<CoordinatedBasecamp>} */
 export const createBasecamp = (name) => request('POST', '/basecamps', { name });
+/** @returns {Promise<Basecamp>} */
 export const joinBasecamp = (inviteCode) => request('POST', '/basecamps/join', { inviteCode });
+/** @returns {Promise<BasecampSummary>} */
 export const getSummary = (basecampId) => request('GET', `/basecamps/${encodeURIComponent(basecampId)}/summary`);
 export const signOut = () => request('POST', '/auth/sign-out', {});
 
-/** In requests of at most 500 rows. Sending the same rows again is harmless: the server merges them. */
+/**
+ * In requests of at most 500 rows. Sending the same rows again is harmless: the server merges them.
+ * @param {string} basecampId
+ * @param {import('../domain/community').ShareRow[]} rows
+ * @returns {Promise<number>} rows accepted
+ */
 export async function sendContributions(basecampId, rows) {
   let accepted = 0;
   for (let i = 0; i < rows.length; i += MAX_ROWS) {

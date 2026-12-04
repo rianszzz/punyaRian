@@ -1,7 +1,21 @@
-import { createAverager, MINUTE_MS } from '../domain/average';
+import { createAverager, isDataGap, minuteEnd } from '../domain/average';
 import { initialMaskCheck, maskCheck } from '../domain/maskCheck';
 
 import { peakOf } from '../domain/summary';
+
+/**
+ * `minutes` are the completed ones. `current` sets the band on screen and is null while collecting.
+ * location 'off' is no consent, 'denied' is the browser refusing.
+ * @typedef {{ status: 'idle' | 'running', simulated: boolean, shift: import('./store').Shift | null,
+ *   minutes: import('../domain/average').Minute[], current: import('../domain/average').Minute | null,
+ *   latest: import('../domain/reading').Reading | null, location: 'off' | 'on' | 'denied',
+ *   maskPrompt: boolean }} Snapshot
+ */
+/**
+ * listShifts, getShift and getMinutes wait for recovery, then behave like the store's. deleteShift and
+ * deleteAll reject if the delete did not happen.
+ * @typedef {ReturnType<typeof createRecorder>} Recorder
+ */
 
 /** An older fix says nothing about where the rider is now. */
 const LOCATION_MAX_AGE_MS = 15_000;
@@ -20,7 +34,7 @@ async function endUnfinished(store) {
       await store.deleteShift(shift.id);
       continue;
     }
-    await store.saveShift({ ...shift, endedAt: last.t + MINUTE_MS, peak: peakOf(minutes) });
+    await store.saveShift({ ...shift, endedAt: minuteEnd(last), peak: peakOf(minutes) });
     ended.push(shift.id);
   }
   return ended;
@@ -28,9 +42,13 @@ async function endUnfinished(store) {
 
 const idle = { status: 'idle', shift: null, minutes: [], current: null, latest: null, maskPrompt: false };
 
-/** feed -> correction -> minute average -> band -> storage. Create one per app. */
+/**
+ * feed -> correction -> minute average -> band -> storage. Create one per app.
+ * @param {{ store: import('./store').Store, feed: import('./feed').Feed,
+ *   geolocation: import('./geolocation').Geo }} sources
+ */
 export function createRecorder({ store, feed, geolocation }) {
-  let snapshot = { ...idle, minutes: [], simulated: feed.simulated, location: 'off', saveFailed: false };
+  let snapshot = { ...idle, minutes: [], simulated: feed.simulated, location: 'off' };
   const listeners = new Set();
   let averager = createAverager(0);
   let mask = initialMaskCheck;
@@ -45,10 +63,6 @@ export function createRecorder({ store, feed, geolocation }) {
     listeners.forEach((listener) => listener());
   }
   const now = () => feed.now?.() ?? Date.now();
-  const syncSaveState = () => {
-    if (snapshot.saveFailed !== store.unsaved()) set({ saveFailed: store.unsaved() });
-  };
-  const save = (shift, minute) => store.saveShift(shift, minute).then(syncSaveState);
 
   function applyMask(event) {
     mask = maskCheck(mask, event);
@@ -82,7 +96,7 @@ export function createRecorder({ store, feed, geolocation }) {
     const minutes = [...snapshot.minutes, minute];
     const shift = { ...snapshot.shift, peak: peakOf(minutes) };
     set({ minutes, shift, current: minute });
-    void save(shift, minute);
+    void store.saveShift(shift, minute);
   }
 
   function onReading(reading) {
@@ -91,7 +105,7 @@ export function createRecorder({ store, feed, geolocation }) {
     const minute = averager.add({ ...reading, ...here });
     if (minute) addMinute(minute);
     // After a data gap the old band no longer describes the air.
-    const stale = snapshot.current && reading.t >= snapshot.current.t + 2 * MINUTE_MS;
+    const stale = snapshot.current && isDataGap(snapshot.current.t, reading.t);
     set(stale ? { latest: reading, current: null } : { latest: reading });
     const band = snapshot.current?.band ?? null;
     if (band !== mask.band) applyMask({ type: 'band', band, t: Date.now() });
@@ -111,17 +125,22 @@ export function createRecorder({ store, feed, geolocation }) {
     const ended = await endUnfinished(store).catch(() => []); // unreadable storage: leave as is
     const consent = await store.getConsent();
     if (consentChanges === 0 && consent.location.granted) set({ location: 'on' });
-    syncSaveState();
     return ended;
   })();
 
   return {
     ready,
+    /** @returns {Snapshot} */
     getSnapshot: () => snapshot,
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
+
+    /** Shift reads wait for recovery, so a shift cut off last time is ended or removed first. */
+    listShifts: () => ready.then(() => store.listShifts()),
+    getShift: (id) => ready.then(() => store.getShift(id)),
+    getMinutes: (shiftId) => ready.then(() => store.getMinutes(shiftId)),
 
     /** No login, no network (F-10). */
     async start() {
@@ -139,7 +158,7 @@ export function createRecorder({ store, feed, geolocation }) {
         };
         averager = createAverager(startedAt);
         set({ status: 'running', shift });
-        void save(shift);
+        void store.saveShift(shift);
         stopFeed = feed.start(onReading);
         watch();
       } finally {
@@ -158,21 +177,13 @@ export function createRecorder({ store, feed, geolocation }) {
       if (!shift) return null;
       if (minutes.length === 0) {
         await store.deleteShift(shift.id).catch(() => {}); // removed at next start otherwise
-        syncSaveState();
         return null;
       }
-      await save({ ...shift, endedAt });
+      await store.saveShift({ ...shift, endedAt });
       return shift.id;
     },
 
     dismissPrompt: () => applyMask({ type: 'dismiss' }),
-
-    /** Try again to write what is only in memory. Resolves true if all of it is saved. */
-    async retrySave() {
-      const saved = await store.flush();
-      syncSaveState();
-      return saved;
-    },
 
     /** F-12. Resolves with whether location is now on. Revoking stops it at once. */
     async setLocationConsent(wanted) {
@@ -187,11 +198,10 @@ export function createRecorder({ store, feed, geolocation }) {
       } else {
         unwatch();
         averager.forgetLocation();
-        mask = { ...initialMaskCheck, band: mask.band, reminded: mask.reminded };
-        set({ location: 'off', maskPrompt: false });
+        applyMask({ type: 'locationOff' });
+        set({ location: 'off' });
       }
       await store.setConsent('location', granted);
-      syncSaveState();
       return granted;
     },
 
@@ -200,7 +210,6 @@ export function createRecorder({ store, feed, geolocation }) {
       await ready; // recovery must not write the shift back
       if (snapshot.shift?.id === id) halt();
       await store.deleteShift(id);
-      syncSaveState();
     },
     async deleteAll() {
       consentChanges++;
@@ -208,7 +217,6 @@ export function createRecorder({ store, feed, geolocation }) {
       halt();
       set({ location: 'off' });
       await store.clear();
-      syncSaveState();
     },
   };
 }

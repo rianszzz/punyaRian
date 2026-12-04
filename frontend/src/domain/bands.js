@@ -1,10 +1,27 @@
-export const round1 = (value) => Math.round(value * 10) / 10;
+/** @typedef {'green' | 'yellow' | 'red'} Band */
+/** @typedef {Record<Band, number>} BandCounts */
 
-/** F-04: the band is decided on the value rounded to 1 decimal. */
+/** From the lowest exposure to the highest. @type {Band[]} */
+export const BANDS = ['green', 'yellow', 'red'];
+
+/** F-04: green up to GREEN_MAX, red from RED_MIN. */
+export const GREEN_MAX = 15.5;
+export const RED_MIN = 55.5;
+
+const round1 = (value) => Math.round(value * 10) / 10;
+
+/** F-04: the band is decided on the value rounded to 1 decimal. @returns {Band} */
 export function bandOf(pm25) {
   const value = round1(pm25);
-  if (value <= 15.5) return 'green';
-  return value >= 55.5 ? 'red' : 'yellow';
+  if (value <= GREEN_MAX) return 'green';
+  return value >= RED_MIN ? 'red' : 'yellow';
+}
+
+/** Minutes per band. @param {{ band: Band }[]} minutes @returns {BandCounts} */
+export function countBands(minutes) {
+  const count = { green: 0, yellow: 0, red: 0 };
+  for (const minute of minutes) count[minute.band]++;
+  return count;
 }
 
 /** The number shown to the rider, Indonesian decimal comma: 68,4 */

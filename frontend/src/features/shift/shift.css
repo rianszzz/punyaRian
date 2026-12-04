@@ -27,55 +27,9 @@
   gap: 8px;
 }
 
-.sh-strong {
-  color: var(--ink);
-  font-weight: 700;
-}
-
 .sh-muted {
   color: var(--ink-muted);
   font-size: 13px;
-}
-
-.sh-state {
-  display: grid;
-  gap: 8px;
-}
-
-/* ---------- buttons ---------- */
-
-.sh-btn {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: var(--r-pill);
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.sh-brand {
-  background: var(--brand-gradient);
-  color: var(--on-brand);
-}
-
-.sh-soft {
-  background: var(--mist);
-  color: var(--ink);
-}
-
-.sh-outline {
-  border: 1.5px solid var(--ink);
-  background: var(--surface);
-  color: var(--ink);
-}
-
-.sh-btn:disabled {
-  opacity: 0.6;
 }
 
 /* ---------- band bar ---------- */
@@ -101,16 +55,6 @@
 
 .sh-bar-big span {
   border-radius: 0;
-}
-
-.sh [data-band='green'] {
-  --band: var(--band-green);
-}
-.sh [data-band='yellow'] {
-  --band: var(--band-yellow);
-}
-.sh [data-band='red'] {
-  --band: var(--band-red);
 }
 
 .sh-bar span {
@@ -291,7 +235,7 @@
 }
 
 .sh-place .sh-btn {
-  border-radius: calc(var(--r-card) - 16px);
+  border-radius: var(--r-inner);
 }
 
 .sh-confirm {
@@ -299,7 +243,7 @@
   gap: 8px;
   padding: 12px;
   border: 1.5px solid var(--ink);
-  border-radius: calc(var(--r-card) - 16px);
+  border-radius: var(--r-inner);
   background: var(--surface);
   font-size: 14px;
 }
@@ -312,43 +256,6 @@
   color: var(--ink-muted);
   font-size: 13px;
   text-align: center;
-}
-
-/* ---------- summary header: back button instead of the menu button ---------- */
-
-.sh-back {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 8px);
-  left: 16px;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-}
-
-.sh-back svg {
-  rotate: 180deg;
-}
-
-.sh-back span {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: var(--surface);
-}
-
-/* Keeps the title and DATA SIMULASI on one row at 390 px, as designed. */
-.shell:has(.sh-back) .screen-header {
-  column-gap: 6px;
-  padding-left: 52px;
-}
-
-.shell:has(.sh-back) .screen-header h1 {
-  font-size: 20px;
 }
 
 .sh-meta {
@@ -442,11 +349,11 @@
 }
 
 .sh-stop-a {
-  stop-color: light-dark(#186060, #1f7a78);
+  stop-color: var(--brand-start);
 }
 
 .sh-stop-b {
-  stop-color: light-dark(#0c234d, #1f4e7a);
+  stop-color: var(--brand-end);
 }
 
 .sh-guide {
@@ -523,7 +430,7 @@
   width: 100%;
   min-height: 164px;
   border: 0;
-  border-radius: calc(var(--r-card) - 16px);
+  border-radius: var(--r-inner);
   background: var(--mist);
 }
 
@@ -559,7 +466,7 @@ iframe.sh-map {
 }
 
 .sh-block {
-  border-radius: calc(var(--r-card) - 16px);
+  border-radius: var(--r-inner);
 }
 
 .sh-legend {
@@ -616,7 +523,7 @@ iframe.sh-map {
   gap: 10px;
   min-height: 34px;
   padding: 6px 10px;
-  border-radius: calc(var(--r-card) - 16px);
+  border-radius: var(--r-inner);
   background: var(--surface);
   font-size: 13px;
   font-weight: 700;

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
+import { SimBadge } from './SimBadge';
 
 /**
- * Screen header plus content. Without children it renders the "not built yet" placeholder.
+ * Screen header plus content.
  * `lead` replaces the visible title (the h1 stays for screen readers); `aside` sits right.
  */
 export function Screen({ title, simulated, lead, aside, children }) {
@@ -15,9 +16,9 @@ export function Screen({ title, simulated, lead, aside, children }) {
         <h1 className={lead ? 'sr-only' : undefined}>{title}</h1>
         {lead}
         {aside}
-        {simulated && <p className="sim-badge">DATA SIMULASI</p>}
+        {simulated && <SimBadge />}
       </header>
-      {children ?? <p className="card">Layar ini belum dibuat.</p>}
+      {children}
     </>
   );
 }

@@ -26,6 +26,7 @@ export function simulatedRecord(seed, second) {
 /**
  * 1 record per simulated second. `speed` 60 plays a minute per real second.
  * Same seed, same values.
+ * @returns {import('./feed').Feed}
  */
 export function createSimulator({ seed = 1, speed = 1 } = {}) {
   if (!(speed > 0 && Number.isFinite(speed))) throw new RangeError('speed must be a positive number');

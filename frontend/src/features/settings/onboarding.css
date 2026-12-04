@@ -83,6 +83,7 @@
   padding: 0 18px 0 8px;
   border: 1.2px solid var(--ink);
   border-radius: var(--r-pill);
+  background: var(--band);
   color: var(--on-band);
   font-size: 14px;
   font-weight: 700;
@@ -90,18 +91,6 @@
 
 .onboarding-hero li span {
   display: flex;
-}
-
-.legend-green {
-  background: var(--band-green);
-}
-
-.legend-yellow {
-  background: var(--band-yellow);
-}
-
-.legend-red {
-  background: var(--band-red);
 }
 
 .onboarding-body {
@@ -166,7 +155,7 @@
 
 .onboarding-optional {
   padding: 3px 20px;
-  border-radius: 16px; /* concentric: card radius - padding */
+  border-radius: var(--r-inner);
   background: var(--surface);
   font-size: 13px;
   font-weight: 700;

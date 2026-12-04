@@ -108,15 +108,10 @@
   text-decoration: underline;
 }
 
-.cm-error {
-  font-weight: 700;
-}
-
-/* Concentric with the card: 32 - 16. */
 .cm .button-primary,
 .cm .button-secondary {
   margin-top: 4px;
-  border-radius: 16px;
+  border-radius: var(--r-inner);
 }
 
 .cm > .cm-send {
@@ -131,28 +126,6 @@
 .cm button:disabled {
   cursor: default;
   opacity: 0.6;
-}
-
-.cm-google {
-  justify-content: flex-start;
-  padding: 0 8px;
-}
-
-.cm-google > span:last-child {
-  flex: 1;
-  padding-right: 40px;
-}
-
-.cm-g {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--brand-chip);
-  color: var(--on-band);
-  font-weight: 800;
 }
 
 /* ---------- forms ---------- */
@@ -180,7 +153,7 @@
   min-height: 48px;
   padding: 0 14px;
   border: 1.5px solid var(--ink-muted);
-  border-radius: 16px;
+  border-radius: var(--r-inner);
   background: var(--surface);
   color: var(--ink);
   font: inherit;
@@ -201,7 +174,7 @@
   min-height: 48px;
   padding: 0 20px;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--r-inner);
   background: var(--brand-gradient);
   color: var(--on-brand);
   font-weight: 700;
@@ -246,16 +219,6 @@
 
 .cm-rows td:last-child {
   border-radius: 0 12px 12px 0;
-}
-
-.cm [data-band='green'] {
-  --band: var(--band-green);
-}
-.cm [data-band='yellow'] {
-  --band: var(--band-yellow);
-}
-.cm [data-band='red'] {
-  --band: var(--band-red);
 }
 
 .cm-band {
@@ -315,7 +278,7 @@
   width: 24px;
   height: 24px;
   margin: 0;
-  accent-color: light-dark(#186060, #b5d9dc);
+  accent-color: var(--focus);
 }
 
 /* ---------- coordinator ---------- */

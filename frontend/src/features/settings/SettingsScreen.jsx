@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { SIMULATED_COPY } from '../../domain/copy';
 import { ArrowIcon, PinIcon, ShieldIcon } from '../../ui/icons';
 import { SaveFailed } from '../../ui/SaveFailed';
 import { Screen } from '../../ui/Screen';
@@ -17,21 +18,20 @@ export function SettingsScreen() {
   const { snapshot, recorder, store } = useRecorder();
   const [asking, setAsking] = useState(false);
   const [map, setMap] = useState(false);
-  const [unsaved, setUnsaved] = useState(false);
   const [error, setError] = useState('');
   const [shiftCount, setShiftCount] = useState(null);
 
-  // What only the store knows. Read again after deleting.
+  // What is on the phone. Read again after deleting.
   const load = useCallback(() => {
     store.getConsent().then(
       (consent) => setMap(consent.map.granted),
       () => {},
     );
-    store.listShifts().then(
+    recorder.listShifts().then(
       (shifts) => setShiftCount(shifts.length),
       () => setShiftCount(null),
     );
-  }, [store]);
+  }, [store, recorder]);
   useEffect(load, [load, snapshot.status]);
 
   async function toggleLocation(wanted) {
@@ -49,9 +49,8 @@ export function SettingsScreen() {
   async function withdrawMap() {
     setError('');
     try {
-      const saved = await store.setConsent('map', false);
+      await store.setConsent('map', false); // unsaved: the notice above says so
       setMap(false);
-      setUnsaved(!saved);
     } catch {
       setError('Persetujuan peta gagal dicabut. Coba lagi.');
     }
@@ -60,7 +59,7 @@ export function SettingsScreen() {
   return (
     <Screen title="Pengaturan" aside={<p className="settings-badge">PWA Offline</p>}>
       <div className="settings">
-        <SaveFailed failed={unsaved} onSaved={() => setUnsaved(false)} />
+        <SaveFailed />
         {error && (
           <p className="notice" role="alert">
             {error}
@@ -83,10 +82,10 @@ export function SettingsScreen() {
               <span>Bluetooth (Final Day)</span>
             </label>
           </div>
-          {snapshot.simulated && <p>Layar data menampilkan label DATA SIMULASI.</p>}
+          {snapshot.simulated && <p>{`Layar data menampilkan label ${SIMULATED_COPY}.`}</p>}
         </fieldset>
 
-        <section className="settings-card" aria-label="Izin dan privasi">
+        <section className="settings-card settings-privacy" aria-label="Izin dan privasi">
           <label className="settings-row">
             <span className="settings-icon">
               <PinIcon />

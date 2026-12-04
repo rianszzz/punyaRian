@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef } from 'react';
 import { formatPm25, MASK_PROMPT_COPY } from '../../domain/bands';
+import { MASK_RULE_COPY } from '../../domain/maskCheck';
 import { BandIcon } from '../../ui/BandIcon';
 import { CheckIcon, MaskIcon } from '../../ui/icons';
+import { SimBadge } from '../../ui/SimBadge';
 import { useRecorder } from '../../ui/useRecorder';
 import './mask-prompt.css';
 
@@ -38,7 +40,7 @@ function Prompt({ pm25, simulated, dismiss }) {
       <div className="mask-panel">
         <div className="mask-top">
           <p className="mask-pill">BERHENTI TERDETEKSI</p>
-          {simulated && <p className="sim-badge">DATA SIMULASI</p>}
+          {simulated && <SimBadge />}
         </div>
 
         <div className="mask-emblem" aria-hidden="true">
@@ -69,7 +71,7 @@ function Prompt({ pm25, simulated, dismiss }) {
         </div>
 
         <p className="mask-note">
-          Muncul setelah berhenti ≥10 detik (&lt;2 km/jam).
+          {MASK_RULE_COPY}
           <br />
           Kecepatan tidak disimpan.
         </p>

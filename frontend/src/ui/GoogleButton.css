@@ -1,0 +1,21 @@
+.cm-google {
+  justify-content: flex-start;
+  padding: 0 8px;
+}
+
+.cm-google > span:last-child {
+  flex: 1;
+  padding-right: 40px;
+}
+
+.cm-g {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--brand-chip);
+  color: var(--on-band);
+  font-weight: 800;
+}

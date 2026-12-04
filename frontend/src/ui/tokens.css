@@ -10,7 +10,9 @@
   --mist: light-dark(#d3e4ec, #1d3341);
   --border: light-dark(#dae4e3, #2a3d47);
   --brand-name: light-dark(#14395a, #eaf3f3);
-  --brand-gradient: linear-gradient(90deg, light-dark(#186060, #1f7a78), light-dark(#0c234d, #1f4e7a));
+  --brand-start: light-dark(#186060, #1f7a78);
+  --brand-end: light-dark(#0c234d, #1f4e7a);
+  --brand-gradient: linear-gradient(90deg, var(--brand-start), var(--brand-end));
   --focus: light-dark(#186060, #b5d9dc);
   --scrim: light-dark(rgb(15 42 54 / 0.55), rgb(0 0 0 / 0.55));
 
@@ -24,8 +26,10 @@
   --brand-chip: #f5f8f7; /* light pill sitting on the brand gradient */
 
   --r-card: 32px;
+  --r-inner: calc(var(--r-card) - 16px); /* concentric inside a card with 16 px of padding */
   --r-pill: 999px;
   --margin: 20px;
+  --dock-clearance: calc(env(safe-area-inset-bottom) + 106px); /* what the fixed dock covers */
 }
 
 :root[data-theme='light'] {

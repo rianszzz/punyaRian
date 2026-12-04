@@ -1,28 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import { getData } from '../../data';
-import { deleteAccount, errorText, signOut, withdrawContributions } from '../../data/api';
+import { useState } from 'react';
+import * as actions from '../../data/account';
+import { errorText } from '../../data/api';
+import { CHECKING_ACCOUNT_COPY, SERVER_UNREACHABLE_COPY, SESSION_EXPIRED_COPY } from '../../domain/copy';
 import { session } from '../../data/session';
+import { GoogleButton } from '../../ui/GoogleButton';
 import { ArrowIcon } from '../../ui/icons';
 import { useSession } from '../../ui/useSession';
-import { GoogleButton } from '../community/GoogleButton';
+import { useConfirmFocus } from './useConfirmFocus';
 
 /** A button that asks in the page before it runs. */
 function Confirm({ trigger, className, question, yes, busy, disabled, onYes }) {
   const [asking, setAsking] = useState(false);
-  const open = useRef(null);
-  const cancel = useRef(null);
-  const was = useRef(false);
-
-  // Focus follows the swap: to "Batal" (the safe choice), then back to the button.
-  useEffect(() => {
-    if (asking) {
-      cancel.current?.focus();
-      cancel.current?.scrollIntoView?.({ block: 'nearest' });
-    } else if (was.current) {
-      open.current?.focus();
-    }
-    was.current = asking;
-  }, [asking]);
+  const { open, cancel } = useConfirmFocus(asking);
 
   if (!asking) {
     return (
@@ -54,6 +43,10 @@ function Confirm({ trigger, className, question, yes, busy, disabled, onYes }) {
   );
 }
 
+/** What a revoked share consent came to: the server rows are gone either way. */
+const revoked = (text, saved) =>
+  saved ? { ok: true, text } : { ok: false, text: `${text} Pencabutan persetujuan belum tersimpan di HP.` };
+
 function SignedIn({ me, onOutcome }) {
   const [busy, setBusy] = useState(null);
 
@@ -61,9 +54,8 @@ function SignedIn({ me, onOutcome }) {
     setBusy(kind);
     onOutcome(null);
     try {
-      onOutcome({ ok: true, text: await action() });
+      onOutcome(await action());
     } catch (reason) {
-      session.check(reason);
       onOutcome({ ok: false, text: `${failure} ${errorText(reason)}` });
     }
     setBusy(null);
@@ -73,9 +65,8 @@ function SignedIn({ me, onOutcome }) {
     run(
       'out',
       async () => {
-        await signOut();
-        session.end();
-        return 'Sudah keluar.';
+        await actions.signOut();
+        return { ok: true, text: 'Sudah keluar.' };
       },
       'Belum keluar.',
     );
@@ -84,9 +75,8 @@ function SignedIn({ me, onOutcome }) {
     run(
       'withdraw',
       async () => {
-        const { deletedContributions } = await withdrawContributions();
-        await getData().store.setConsent('share', false);
-        return `Kontribusimu dihapus dari server: ${deletedContributions} baris.`;
+        const { deletedContributions, saved } = await actions.withdraw();
+        return revoked(`Kontribusimu dihapus dari server: ${deletedContributions} baris.`, saved);
       },
       'Kontribusi belum dihapus.',
     );
@@ -95,10 +85,11 @@ function SignedIn({ me, onOutcome }) {
     run(
       'delete',
       async () => {
-        const { deletedContributions } = await deleteAccount();
-        await getData().store.setConsent('share', false);
-        session.end();
-        return `Akun dihapus, termasuk ${deletedContributions} baris kontribusimu. Catatan shift di HP ini tetap ada.`;
+        const { deletedContributions, saved } = await actions.deleteAccount();
+        return revoked(
+          `Akun dihapus, termasuk ${deletedContributions} baris kontribusimu. Catatan shift di HP ini tetap ada.`,
+          saved,
+        );
       },
       'Akun belum dihapus.',
     );
@@ -166,10 +157,10 @@ export function AccountCard() {
   return (
     <section className="settings-card settings-account" aria-labelledby="account-title">
       <h2 id="account-title">Akun Google (Opsional)</h2>
-      {account.status === 'loading' && <p role="status">Memeriksa akun…</p>}
+      {account.status === 'loading' && <p role="status">{CHECKING_ACCOUNT_COPY}</p>}
       {account.status === 'error' && (
         <>
-          <p>Server tidak bisa dihubungi. Pantau dan riwayat tetap jalan tanpa akun.</p>
+          <p>{`${SERVER_UNREACHABLE_COPY} Pantau dan riwayat tetap jalan tanpa akun.`}</p>
           <button type="button" className="button-secondary" onClick={() => void session.refresh()}>
             Coba lagi
           </button>
@@ -179,7 +170,7 @@ export function AccountCard() {
         <>
           <p>
             {account.expired
-              ? 'Sesi sudah berakhir. Masuk lagi.'
+              ? SESSION_EXPIRED_COPY
               : 'Belum masuk. Login hanya untuk berbagi ringkasan ke basecamp; pantau dan riwayat jalan tanpa akun.'}
           </p>
           <GoogleButton returnTo="/pengaturan" />

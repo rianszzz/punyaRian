@@ -1,7 +1,6 @@
-import { MINUTE_MS } from '../../domain/average';
-import { bandOf, BAND_COPY, formatPm25 } from '../../domain/bands';
-
-import { clock } from './format';
+import { isDataGap, MINUTE_MS } from '../../domain/average';
+import { bandOf, BAND_COPY, formatPm25, GREEN_MAX, RED_MIN } from '../../domain/bands';
+import { clock } from '../../ui/dates';
 
 // viewBox = the card's inner width on a 390 px phone, so text renders 1:1 there.
 const W = 348;
@@ -9,8 +8,9 @@ const LEFT = 48;
 const RIGHT = 322;
 const TOP = 32;
 const BOTTOM = 164;
-const GUIDES = [15.5, 55.5]; // F-04
+const GUIDES = [GREEN_MAX, RED_MIN];
 
+/** @param {{ series: import('../../domain/average').Minute[], peak: import('../../domain/summary').Peak }} props */
 export function Chart({ series, peak }) {
   const first = series[0].t;
   const last = series.at(-1).t;
@@ -22,7 +22,7 @@ export function Chart({ series, peak }) {
   const line = series
     .map((m, i) => {
       const point = `${x(m.t).toFixed(1)} ${y(m.pm25).toFixed(1)}`;
-      return i && m.t - series[i - 1].t < 2 * MINUTE_MS ? `L${point}` : `M${point}h0`;
+      return i && !isDataGap(series[i - 1].t, m.t) ? `L${point}` : `M${point}h0`;
     })
     .join('');
   const ticks = Math.min(5, Math.floor(span / MINUTE_MS) + 1);
@@ -39,7 +39,7 @@ export function Chart({ series, peak }) {
         aria-label={
           `Grafik PM2.5 dari ${clock(first)} sampai ${clock(last)}. ` +
           `Puncak ${formatPm25(peak.pm25)} µg/m³ (${BAND_COPY[bandOf(peak.pm25)].label}) pada ${clock(peak.t)}. ` +
-          'Garis batas 15,5 dan 55,5.'
+          `Garis batas ${formatPm25(GREEN_MAX)} dan ${formatPm25(RED_MIN)}.`
         }
       >
         <linearGradient id="sh-brand-fill">
@@ -50,7 +50,7 @@ export function Chart({ series, peak }) {
           <g key={value}>
             <path className="sh-guide" d={`M${LEFT} ${y(value)}H${RIGHT + 4}`} />
             {/* A very high peak squeezes the guides: keep the two labels apart. */}
-            <text x="10" y={Math.max(y(value), value < 55.5 ? y(55.5) + 13 : 0) + 4}>
+            <text x="10" y={Math.max(y(value), value < RED_MIN ? y(RED_MIN) + 13 : 0) + 4}>
               {formatPm25(value)}
             </text>
           </g>

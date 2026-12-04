@@ -100,6 +100,23 @@ describe('when storage fails', () => {
     expect((await createStore().getShift('a')).endedAt).toBe(9);
   });
 
+  it('reports unsaved only between operations, to its subscribers', async () => {
+    const store = createStore();
+    const seen = [];
+    store.subscribe(() => seen.push(store.unsaved()));
+
+    const saving = store.saveShift(shift('a'), minute(1));
+    expect(store.unsaved()).toBe(false); // a write in progress is not a failure
+    await saving;
+    expect(seen).toEqual([]);
+
+    const broken = breakMinuteWrites();
+    await store.saveShift(shift('a'), minute(2));
+    broken.mockRestore();
+    await store.flush();
+    expect(seen).toEqual([true, false]);
+  });
+
   it('still saves a consent change while a shift cannot be written', async () => {
     const store = createStore();
     breakMinuteWrites();
@@ -109,7 +126,7 @@ describe('when storage fails', () => {
   });
 
   it('works from memory without IndexedDB and says so', async () => {
-    // @ts-expect-error simulating a browser without IndexedDB
+    // simulating a browser without IndexedDB
     delete globalThis.indexedDB;
     const store = createStore();
     await expect(store.listShifts()).rejects.toThrow(); // not an empty history
@@ -123,7 +140,7 @@ describe('when storage fails', () => {
   });
 
   it('treats unreadable consent as not granted', async () => {
-    // @ts-expect-error simulating a browser without IndexedDB
+    // simulating a browser without IndexedDB
     delete globalThis.indexedDB;
     expect((await createStore().getConsent()).location.granted).toBe(false);
   });

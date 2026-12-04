@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { getData } from '../../data';
-import { ApiError, errorText, sendContributions } from '../../data/api';
-import { session } from '../../data/session';
+import * as actions from '../../data/account';
+import { ApiError, errorText } from '../../data/api';
 
-import { MAX_AGE_DAYS, shareRows } from '../../domain/community';
+import { MAX_AGE_DAYS, MIN_CONTRIBUTORS, shareRows } from '../../domain/community';
+import { SESSION_EXPIRED_COPY, SIMULATED_COPY } from '../../domain/copy';
+import { BackLink } from '../../ui/BackLink';
+import { clock, dayName } from '../../ui/dates';
+import { GoogleButton } from '../../ui/GoogleButton';
 import { ArrowIcon } from '../../ui/icons';
 import { SaveFailed } from '../../ui/SaveFailed';
 import { Screen } from '../../ui/Screen';
+import { ErrorCard, Loading } from '../../ui/states';
 import { useSession } from '../../ui/useSession';
-import { clock, dayName } from '../shift/format';
-import { ErrorCard, Loading } from '../shift/parts';
-import { useStored } from '../shift/useStored';
-import { GoogleButton } from './GoogleButton';
+import { useStored } from '../../ui/useStored';
 import { BandChip, Checking, JoinForm, ServerError } from './parts';
 
 const hourText = (hour) => `${String(hour).padStart(2, '0')}:00`;
@@ -31,9 +33,7 @@ function Account({ account, basecamp, onPick }) {
       {account.status === 'out' ? (
         <>
           <p role="status">
-            {account.expired
-              ? 'Sesi sudah berakhir. Masuk lagi.'
-              : 'Masuk untuk mengirim. Pratinjau di bawah tetap di HP.'}
+            {account.expired ? SESSION_EXPIRED_COPY : 'Masuk untuk mengirim. Pratinjau di bawah tetap di HP.'}
           </p>
           <GoogleButton returnTo="/komunitas/bagikan" />
         </>
@@ -110,17 +110,14 @@ function Consent({ basecamp, rows, simulated }) {
   const [agreed, setAgreed] = useState(false);
   const [state, setState] = useState('idle');
   const [message, setMessage] = useState('');
-  const [unsaved, setUnsaved] = useState(false);
 
   async function send() {
     setState('sending');
     try {
-      setUnsaved(!(await getData().store.setConsent('share', true)));
-      const accepted = await sendContributions(basecamp.id, rows);
+      const accepted = await actions.share(basecamp.id, rows);
       setMessage(`Terkirim: ${accepted} baris diterima ${basecamp.name}.`);
       setState('sent');
     } catch (reason) {
-      session.check(reason);
       setMessage(
         reason instanceof ApiError && reason.status === 404
           ? 'Basecamp tidak ditemukan atau kamu bukan anggotanya lagi.'
@@ -139,10 +136,10 @@ function Consent({ basecamp, rows, simulated }) {
             <strong>Pseudonim, bukan anonim.</strong> Server membuat tag dari akunmu agar barismu bisa ditarik.
             Pengelola server secara teknis bisa menautkannya lagi ke akunmu.
           </li>
-          <li>Koordinator hanya melihat gabungan area-jam yang berisi minimal 3 kontributor.</li>
+          <li>{`Koordinator hanya melihat gabungan area-jam yang berisi minimal ${MIN_CONTRIBUTORS} kontributor.`}</li>
           <li>Baris lama tidak dihapus otomatis: tersimpan sampai kamu menariknya atau menghapus akun.</li>
           <li>Pada hari yang sama, tag yang sama dipakai di semua basecamp yang kamu kirimi.</li>
-          {simulated && <li>Ini DATA SIMULASI, bukan hasil pengukuran. Basecamp tidak bisa membedakannya.</li>}
+          {simulated && <li>{`Ini ${SIMULATED_COPY}, bukan hasil pengukuran. Basecamp tidak bisa membedakannya.`}</li>}
         </ul>
         <label className="cm-agree">
           <input
@@ -157,7 +154,7 @@ function Consent({ basecamp, rows, simulated }) {
         </label>
       </section>
 
-      <SaveFailed failed={unsaved} onSaved={() => setUnsaved(false)} />
+      <SaveFailed />
       {state === 'sent' ? (
         <div className="cm-card" role="status">
           <p>
@@ -202,7 +199,7 @@ function Consent({ basecamp, rows, simulated }) {
 }
 
 function ShiftPreview({ shift, basecamp }) {
-  const { data, error, retry } = useStored(`share:${shift.id}`, () => getData().store.getMinutes(shift.id));
+  const { data, error, retry } = useStored(`share:${shift.id}`, () => getData().recorder.getMinutes(shift.id));
   if (error) return <ErrorCard onRetry={retry} />;
   if (!data) return <Loading>Menyiapkan pratinjau…</Loading>;
   const { rows, noLocation, outOfRange } = shareRows(data, Date.now());
@@ -243,14 +240,14 @@ function ShiftPreview({ shift, basecamp }) {
 }
 
 export function ShareScreen() {
-  const { store, recorder } = getData();
+  const { recorder } = getData();
   const account = useSession();
   // From the shift summary, in history state so the shift id never reaches a URL or the server.
   const from = useLocation().state?.shiftId;
   const [picked, setPicked] = useState(from);
   const [basecampId, setBasecampId] = useState('');
   const shifts = useStored('share-shifts', async () =>
-    (await store.listShifts()).filter((shift) => shift.endedAt !== null),
+    (await recorder.listShifts()).filter((shift) => shift.endedAt !== null),
   );
 
   const shift = shifts.data?.find(({ id }) => id === picked) ?? shifts.data?.[0];
@@ -260,12 +257,7 @@ export function ShareScreen() {
   return (
     <Screen title="Bagikan Data" simulated={shift?.simulated ?? recorder.getSnapshot().simulated}>
       <div className="cm">
-        {/* Takes the menu button's place (see Layout). */}
-        <Link to={from ? `/riwayat/${from}` : '/komunitas'} className="sh-back" aria-label="Kembali">
-          <span>
-            <ArrowIcon />
-          </span>
-        </Link>
+        <BackLink to={from ? `/riwayat/${from}` : '/komunitas'} label="Kembali" />
         <Account account={account} basecamp={basecamp} onPick={setBasecampId} />
 
         {shifts.error ? (

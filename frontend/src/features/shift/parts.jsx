@@ -1,5 +1,6 @@
+import { BANDS } from '../../domain/bands';
 import { BandIcon } from '../../ui/BandIcon';
-import { BANDS, bandsText } from './format';
+import { bandsText } from './format';
 import './shift.css';
 
 /** Share of minutes per band. The numbers are in the accessible name. */
@@ -21,24 +22,6 @@ export function NeutralBandIcon({ band }) {
     </span>
   );
 }
-
-export function ErrorCard({ onRetry }) {
-  return (
-    <div className="card sh-state" role="alert">
-      <p className="sh-strong">Penyimpanan di HP tidak bisa dibaca</p>
-      <p>Datanya tidak dihapus. Coba lagi, atau tutup dan buka ulang aplikasi.</p>
-      <button type="button" className="sh-btn sh-outline" onClick={onRetry}>
-        Coba lagi
-      </button>
-    </div>
-  );
-}
-
-export const Loading = ({ children }) => (
-  <p className="card sh-state" role="status">
-    {children}
-  </p>
-);
 
 // ui/icons has no trash can. Geometry from draw_icon() in design/build.py.
 export const TrashIcon = () => (

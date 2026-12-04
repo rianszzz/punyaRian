@@ -1,7 +1,12 @@
 import { ApiError, getMe } from './api';
 
-/** Who is signed in, in memory only. 'error': the server could not say. */
+/**
+ * Who is signed in, in memory only. 'error': the server could not say.
+ * @typedef {{ status: 'loading' } | { status: 'error' } | { status: 'out', expired?: boolean } |
+ *   { status: 'in', me: import('./api').Me }} Session
+ */
 
+/** @type {Session} */
 let current = { status: 'loading' };
 let generation = 0; // an older answer never overwrites a newer state
 const listeners = new Set();
@@ -12,6 +17,7 @@ function set(next) {
 }
 
 export const session = {
+  /** @returns {Session} */
   get: () => current,
   subscribe(listener) {
     listeners.add(listener);

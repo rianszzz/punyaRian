@@ -297,27 +297,27 @@ describe('storage trouble during a shift', () => {
     });
     pass(120);
     await store.listShifts(); // wait for queued writes
-    await vi.waitFor(() => expect(recorder.getSnapshot().saveFailed).toBe(true));
+    await vi.waitFor(() => expect(store.unsaved()).toBe(true));
     expect(recorder.getSnapshot()).toMatchObject({ status: 'running' });
     expect(recorder.getSnapshot().minutes).toHaveLength(2);
     const id = await recorder.stop();
     expect(await store.getMinutes(id)).toHaveLength(2); // still readable for the summary
 
     broken.mockRestore();
-    expect(await recorder.retrySave()).toBe(true);
-    expect(recorder.getSnapshot().saveFailed).toBe(false);
+    expect(await store.flush()).toBe(true);
+    expect(store.unsaved()).toBe(false);
     expect(await createStore().getMinutes(id)).toHaveLength(2);
   });
 
   it('runs a whole shift without IndexedDB', async () => {
-    // @ts-expect-error simulating a browser without IndexedDB
+    // simulating a browser without IndexedDB
     delete globalThis.indexedDB;
     const { recorder, store } = setup();
     await recorder.start();
     pass(60);
     const id = await recorder.stop();
     expect(await store.getMinutes(id)).toHaveLength(1);
-    expect(recorder.getSnapshot().saveFailed).toBe(true);
+    expect(store.unsaved()).toBe(true);
   });
 });
 

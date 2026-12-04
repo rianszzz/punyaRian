@@ -1,19 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { getData } from '../../data';
-import { ApiError, errorText, getSummary } from '../../data/api';
-import { session } from '../../data/session';
-import { BAND_COPY } from '../../domain/bands';
-import { heatmap } from '../../domain/community';
+import { getSummary } from '../../data/account';
+import { ApiError, errorText } from '../../data/api';
+import { BAND_COPY, BANDS } from '../../domain/bands';
+import { heatmap, MAX_AGE_DAYS } from '../../domain/community';
+import { SERVER_UNREACHABLE_COPY } from '../../domain/copy';
 import { BandIcon } from '../../ui/BandIcon';
 import { CommunityIcon } from '../../ui/icons';
 import { Screen } from '../../ui/Screen';
+import { useLoad } from '../../ui/useLoad';
 import { useSession } from '../../ui/useSession';
 import { BandChip, Checking, ServerError } from './parts';
 import './community.css';
 
 const LETTER = { green: 'H', yellow: 'K', red: 'M' };
-const BANDS = Object.keys(LETTER);
 const hh = (hour) => String(hour).padStart(2, '0');
 // A calendar date, not an instant: formatted in UTC so no phone time zone can shift it.
 const dayFormat = new Intl.DateTimeFormat('id-ID', {
@@ -102,8 +103,8 @@ function Dashboard({ summary }) {
     return (
       <div className="card">
         <p>
-          <strong>Data belum cukup.</strong> Belum ada area-jam dengan minimal {summary.minContributors} kontributor
-          dalam 30 hari terakhir.
+          <strong>Data belum cukup.</strong> Belum ada area-jam dengan minimal {summary.minContributors}
+          {` kontributor dalam ${MAX_AGE_DAYS} hari terakhir.`}
         </p>
       </div>
     );
@@ -156,27 +157,7 @@ function Basecamps({ list }) {
   const from = useLocation().state?.basecampId;
   const [picked, setPicked] = useState(from);
   const basecamp = list.find(({ id }) => id === picked) ?? list[0];
-  const [attempt, setAttempt] = useState(0);
-  const [loaded, setLoaded] = useState({ id: '' });
-
-  useEffect(() => {
-    let current = true;
-    setLoaded({ id: basecamp.id });
-    getSummary(basecamp.id).then(
-      (summary) => current && setLoaded({ id: basecamp.id, summary }),
-      (reason) => {
-        if (!current) return;
-        session.check(reason);
-        const gone = reason instanceof ApiError && reason.status === 404;
-        setLoaded({ id: basecamp.id, error: gone ? 'Basecamp tidak ditemukan.' : errorText(reason) });
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [basecamp.id, attempt]);
-
-  const { summary, error } = loaded.id === basecamp.id ? loaded : {};
+  const { data: summary, error, retry } = useLoad(basecamp.id, () => getSummary(basecamp.id));
 
   return (
     <>
@@ -200,8 +181,8 @@ function Basecamps({ list }) {
       )}
       {error ? (
         <div className="notice cm-flush" role="alert">
-          <p>{error}</p>
-          <button type="button" className="button-secondary" onClick={() => setAttempt((n) => n + 1)}>
+          <p>{error instanceof ApiError && error.status === 404 ? 'Basecamp tidak ditemukan.' : errorText(error)}</p>
+          <button type="button" className="button-secondary" onClick={retry}>
             Coba lagi
           </button>
         </div>
@@ -212,7 +193,7 @@ function Basecamps({ list }) {
       ) : (
         <>
           <Dashboard key={basecamp.id} summary={summary} />
-          <button type="button" className="button-secondary cm-flush" onClick={() => setAttempt((n) => n + 1)}>
+          <button type="button" className="button-secondary cm-flush" onClick={retry}>
             Muat ulang
           </button>
         </>
@@ -232,7 +213,7 @@ export function CoordinatorScreen() {
         {account.status === 'loading' ? (
           <Checking />
         ) : account.status === 'error' ? (
-          <ServerError message="Server tidak bisa dihubungi." />
+          <ServerError message={SERVER_UNREACHABLE_COPY} />
         ) : list.length > 0 ? (
           <Basecamps list={list} />
         ) : (

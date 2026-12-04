@@ -31,6 +31,7 @@ describe('mask check prompt', () => {
     expect(prompt().textContent).toContain('Rapatkan. Ganti jika lembap, kotor, atau sudah lama dipakai');
     expect(prompt().textContent).toContain('BAND MERAH • 78,3 µg/m³');
     expect(prompt().textContent).toContain('DATA SIMULASI');
+    expect(prompt().textContent).toContain('Muncul setelah berhenti ≥10 detik (<2 km/jam).');
 
     fireEvent.click(screen.getByRole('button', { name: 'Tutup' }));
     expect(prompt()).toBeNull();

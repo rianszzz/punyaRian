@@ -2,23 +2,27 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { getData } from '../../data';
 
-import { BAND_COPY, COLLECTING_COPY, formatPm25 } from '../../domain/bands';
+import { BAND_COPY, BANDS, COLLECTING_COPY, formatPm25 } from '../../domain/bands';
+import { NO_FULL_MINUTE_COPY, NO_LOCATION_COPY } from '../../domain/copy';
 import { summarize } from '../../domain/summary';
+import { BackLink } from '../../ui/BackLink';
+import { clock } from '../../ui/dates';
 import { ArrowIcon, PinIcon } from '../../ui/icons';
 import { SaveFailed } from '../../ui/SaveFailed';
 import { Screen } from '../../ui/Screen';
+import { ErrorCard, Loading } from '../../ui/states';
+import { useStored } from '../../ui/useStored';
 import { Chart } from './Chart';
-import { BANDS, clock, longDate } from './format';
-import { BandBar, ErrorCard, Loading, NeutralBandIcon } from './parts';
+import { longDate } from './format';
+import { BandBar, NeutralBandIcon } from './parts';
 import { PeakCard } from './PeakCard';
-import { useStored } from './useStored';
 
 const HOTSPOTS_SHOWN = 3;
 
 async function loadShift(id) {
-  const { store } = getData();
-  const shift = await store.getShift(id);
-  return shift ? { shift, summary: summarize(await store.getMinutes(id)) } : null;
+  const { recorder } = getData();
+  const shift = await recorder.getShift(id);
+  return shift ? { shift, summary: summarize(await recorder.getMinutes(id)) } : null;
 }
 
 function Hotspots({ hotspots }) {
@@ -31,7 +35,7 @@ function Hotspots({ hotspots }) {
         <h2 id="sh-hotspot-title">Hotspot rute (±200 m)</h2>
       </div>
       {hotspots.length === 0 ? (
-        <p>Lokasi tidak direkam, jadi hotspot tidak bisa dihitung.</p>
+        <p>{`${NO_LOCATION_COPY}, jadi hotspot tidak bisa dihitung.`}</p>
       ) : (
         <ol>
           {hotspots.slice(0, HOTSPOTS_SHOWN).map((spot) => {
@@ -85,7 +89,7 @@ function Summary({ shift, summary }) {
         {peak ? (
           <Chart series={series} peak={peak} />
         ) : (
-          <p className="sh-nodata">{running ? COLLECTING_COPY : 'Belum ada data satu menit penuh'}</p>
+          <p className="sh-nodata">{running ? COLLECTING_COPY : NO_FULL_MINUTE_COPY}</p>
         )}
       </section>
 
@@ -133,18 +137,13 @@ export function SummaryScreen() {
       return;
     }
     title.focus({ preventScroll: true });
-    document.getElementById('lokasi')?.scrollIntoView?.();
+    document.getElementById('lokasi').scrollIntoView();
   }, [data, hash]);
 
   return (
     <Screen title="Ringkasan Shift" simulated={data ? data.shift.simulated : simulatedFeed}>
-      <div className="sh sh-summary">
-        {/* Takes the menu button's place (see Layout). */}
-        <Link to="/riwayat" className="sh-back" aria-label="Kembali ke Riwayat">
-          <span>
-            <ArrowIcon />
-          </span>
-        </Link>
+      <div className="sh">
+        <BackLink to="/riwayat" label="Kembali ke Riwayat" />
         <SaveFailed />
         {error ? (
           <ErrorCard onRetry={retry} />

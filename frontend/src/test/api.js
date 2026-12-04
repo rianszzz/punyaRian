@@ -8,11 +8,12 @@ export const ME = {
   coordinated: [],
 };
 
-/** [status, JSON body]. 'offline' makes fetch reject, as without a network. */
-
 export const unauthorized = [401, { error: { code: 'unauthorized', message: 'Login required' } }];
 
-/** A fake `fetch`. Routes are keyed "METHOD /api/path" and may be changed while the test runs. */
+/**
+ * A fake `fetch`. Routes are keyed "METHOD /api/path" and may be changed while the test runs. An answer
+ * is [status, JSON body], or 'offline' to make fetch reject as without a network.
+ */
 export function fakeApi(routes) {
   const calls = [];
   vi.stubGlobal(

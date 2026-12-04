@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
-import { errorText, signInWithGoogle } from '../../data/api';
-import './community.css';
+import { errorText, signInWithGoogle } from '../data/api';
+import './GoogleButton.css';
 
 /** Sign in with Google, and return to `returnTo`. */
 export function GoogleButton({ returnTo }) {

@@ -2,34 +2,39 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 import { getData } from '../../data';
 
-import { MINUTE_MS } from '../../domain/average';
-import { bandOf, BAND_COPY, COLLECTING_COPY, formatPm25 } from '../../domain/bands';
+import { minuteEnd } from '../../domain/average';
+import { bandOf, BAND_COPY, COLLECTING_COPY, countBands, formatPm25 } from '../../domain/bands';
+import { NO_FULL_MINUTE_COPY, NO_LOCATION_COPY } from '../../domain/copy';
+import { hasPosition } from '../../domain/position';
 import { summarize } from '../../domain/summary';
 import { BandIcon } from '../../ui/BandIcon';
+import { clock, dayName, dayStart } from '../../ui/dates';
 import { PinIcon } from '../../ui/icons';
 import { SaveFailed } from '../../ui/SaveFailed';
 import { Screen } from '../../ui/Screen';
-import { BANDS, clock, coord, dayName, dayStart, duration } from './format';
-import { BandBar, ErrorCard, Loading, TrashIcon } from './parts';
-import { useStored } from './useStored';
+import { ErrorCard, Loading } from '../../ui/states';
+import { useStored } from '../../ui/useStored';
+import { useUnsaved } from '../../ui/useUnsaved';
+import { coord, duration } from './format';
+import { BandBar, TrashIcon } from './parts';
 
 async function loadHistory() {
-  const { store } = getData();
-  const shifts = await store.listShifts();
-  return Promise.all(shifts.map(async (shift) => ({ shift, summary: summarize(await store.getMinutes(shift.id)) })));
+  const { recorder } = getData();
+  const shifts = await recorder.listShifts();
+  return Promise.all(shifts.map(async (shift) => ({ shift, summary: summarize(await recorder.getMinutes(shift.id)) })));
 }
 
 /** A running shift is counted up to its last complete minute (the feed may have its own clock). */
 function lengthOf({ shift, summary }) {
   const last = summary.series.at(-1);
-  return (shift.endedAt ?? (last ? last.t + MINUTE_MS : shift.startedAt)) - shift.startedAt;
+  return (shift.endedAt ?? (last ? minuteEnd(last) : shift.startedAt)) - shift.startedAt;
 }
 
-function Week({ entries, saveFailed }) {
+function Week({ entries }) {
+  const unsaved = useUnsaved();
   const since = dayStart(Date.now(), 6); // today and the 6 days before
   const week = entries.filter(({ shift }) => shift.startedAt >= since);
-  const counts = { green: 0, yellow: 0, red: 0 };
-  for (const { summary } of week) for (const band of BANDS) counts[band] += summary.bandMinutes[band];
+  const counts = countBands(week.flatMap(({ summary }) => summary.series));
 
   return (
     <section className="sh-week" aria-labelledby="sh-week-title">
@@ -38,7 +43,7 @@ function Week({ entries, saveFailed }) {
         <p className="sh-week-total">
           {week.length} Shift • {duration(week.reduce((sum, entry) => sum + lengthOf(entry), 0))}
         </p>
-        <p>{saveFailed ? 'Sebagian belum tersimpan' : 'Tersimpan di IndexedDB'}</p>
+        <p>{unsaved ? 'Sebagian belum tersimpan' : 'Tersimpan di IndexedDB'}</p>
       </div>
       {counts.green + counts.yellow + counts.red > 0 && (
         <div className="sh-week-bands">
@@ -69,7 +74,7 @@ function ShiftCard({ entry, onDeleted }) {
   const when = `${dayName(shift.startedAt)} • ${clock(shift.startedAt)}–${running ? 'berjalan' : clock(shift.endedAt)}`;
   const { peak } = summary;
   const band = peak && bandOf(peak.pm25);
-  const located = peak?.lat !== undefined && peak.lon !== undefined;
+  const located = hasPosition(peak);
 
   async function remove() {
     setBusy(true);
@@ -117,12 +122,12 @@ function ShiftCard({ entry, onDeleted }) {
             <BandBar counts={summary.bandMinutes} />
           </>
         ) : (
-          <p className="sh-muted">{running ? COLLECTING_COPY : 'Belum ada data satu menit penuh'}</p>
+          <p className="sh-muted">{running ? COLLECTING_COPY : NO_FULL_MINUTE_COPY}</p>
         )}
 
         <div className="sh-row sh-place">
           <PinIcon />
-          <p className="sh-strong">{located ? `${coord(peak.lat)}, ${coord(peak.lon)}` : 'Lokasi tidak direkam'}</p>
+          <p className="sh-strong">{located ? `${coord(peak.lat)}, ${coord(peak.lon)}` : NO_LOCATION_COPY}</p>
           {located && (
             <Link
               to={`/riwayat/${shift.id}#lokasi`}
@@ -158,7 +163,7 @@ function ShiftCard({ entry, onDeleted }) {
 export function HistoryScreen() {
   const { recorder } = getData();
   const simulatedFeed = useSyncExternalStore(recorder.subscribe, () => recorder.getSnapshot().simulated);
-  const { data, error, saveFailed, retry } = useStored('history', loadHistory);
+  const { data, error, retry } = useStored('history', loadHistory);
   const [deleted, setDeleted] = useState([]);
   const status = useRef(null);
 
@@ -191,7 +196,7 @@ export function HistoryScreen() {
           </div>
         ) : (
           <>
-            <Week entries={entries} saveFailed={saveFailed} />
+            <Week entries={entries} />
             <ul className="sh-list">
               {entries.map((entry) => (
                 <ShiftCard key={entry.shift.id} entry={entry} onDeleted={() => onDeleted(entry.shift.id)} />

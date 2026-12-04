@@ -1,10 +1,13 @@
-/** One record from the unit (F-01), stamped with the phone clock (epoch ms). */
+/**
+ * One record from the unit (F-01), stamped with the phone clock (epoch ms).
+ * @typedef {{ t: number, pm25: number, pm10: number, temp: number, rh: number }} Reading
+ */
 
 // PM up to the PMS5003 maximum (effective range is 0-500), temperature per the AHT20 range.
 // The record format carries no checksum: the device drops bad sensor frames itself.
 const LIMITS = { pm25: [0, 1000], pm10: [0, 1000], temp: [-40, 85], rh: [0, 100] };
 
-/** Accepts a record object or its JSON text. Returns null for anything invalid. */
+/** Accepts a record object or its JSON text. Returns null for anything invalid. @returns {Reading | null} */
 export function parseRecord(input, t) {
   let record = input;
   if (typeof input === 'string') {

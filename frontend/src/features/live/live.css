@@ -93,6 +93,7 @@
 /* On a band colour the design is the same in both themes. */
 .hero-band {
   color-scheme: light;
+  background: var(--band);
   color: var(--on-band);
 }
 
@@ -102,18 +103,6 @@
 
 .hero-band::after {
   background: rgb(255 255 255 / 0.16);
-}
-
-.hero-green {
-  background: var(--band-green);
-}
-
-.hero-yellow {
-  background: var(--band-yellow);
-}
-
-.hero-red {
-  background: var(--band-red);
 }
 
 .hero-top {

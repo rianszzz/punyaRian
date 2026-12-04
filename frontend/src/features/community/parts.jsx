@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { ApiError, errorText, joinBasecamp } from '../../data/api';
+import * as actions from '../../data/account';
+import { ApiError, errorText } from '../../data/api';
 import { session } from '../../data/session';
 import { BAND_COPY } from '../../domain/bands';
+import { INVITE_CODE_LENGTH, INVITE_INPUT_MAX_LENGTH } from '../../domain/community';
+import { CHECKING_ACCOUNT_COPY } from '../../domain/copy';
 import { BandIcon } from '../../ui/BandIcon';
 import './community.css';
 
@@ -32,7 +35,7 @@ export function ServerError({ message }) {
 
 export const Checking = () => (
   <p className="card" role="status">
-    Memeriksa akun…
+    {CHECKING_ACCOUNT_COPY}
   </p>
 );
 
@@ -48,12 +51,11 @@ export function JoinForm() {
     setError('');
     setJoined('');
     try {
-      const basecamp = await joinBasecamp(code.trim());
-      setCode('');
-      setJoined(basecamp.name);
-      await session.refresh();
+      await actions.join(code.trim(), (basecamp) => {
+        setCode('');
+        setJoined(basecamp.name);
+      });
     } catch (reason) {
-      session.check(reason);
       setError(
         reason instanceof ApiError && reason.code === 'invalid_code'
           ? 'Kode undangan tidak ditemukan. Cek lagi dengan koordinator.'
@@ -71,12 +73,12 @@ export function JoinForm() {
           id="cm-code"
           value={code}
           onChange={(event) => setCode(event.target.value)}
-          maxLength={32}
+          maxLength={INVITE_INPUT_MAX_LENGTH}
           required
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}
-          placeholder="10 karakter"
+          placeholder={`${INVITE_CODE_LENGTH} karakter`}
         />
         <button type="submit" className="cm-button" disabled={busy}>
           {busy ? 'Mengecek…' : 'Gabung'}

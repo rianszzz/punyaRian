@@ -1,9 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { getData } from '../../data';
 import { formatPm25 } from '../../domain/bands';
-
+import { NO_LOCATION_COPY } from '../../domain/copy';
+import { hasPosition } from '../../domain/position';
+import { clock } from '../../ui/dates';
 import { PinIcon } from '../../ui/icons';
-import { clock, coord } from './format';
+import { coord } from './format';
 
 function subscribeOnline(onChange) {
   window.addEventListener('online', onChange);
@@ -99,10 +101,11 @@ function MapArea({ lat, lon }) {
   );
 }
 
+/** @param {{ peak: import('../../domain/summary').Peak | null }} props */
 export function PeakCard({ peak }) {
   const { lat, lon } = peak ?? {};
   return (
-    <section id="lokasi" className="sh-card sh-location" aria-labelledby="sh-location-title">
+    <section id="lokasi" className="sh-card" aria-labelledby="sh-location-title">
       <div className="sh-row sh-heading">
         <span className="sh-circle">
           <PinIcon />
@@ -118,10 +121,10 @@ export function PeakCard({ peak }) {
           )}
         </div>
       </div>
-      {lat === undefined || lon === undefined ? (
+      {!hasPosition(peak) ? (
         <div className="sh-map sh-map-empty">
           <PinIcon />
-          <p className="sh-strong">Lokasi tidak direkam</p>
+          <p className="sh-strong">{NO_LOCATION_COPY}</p>
           <p>{peak ? 'Tidak ada posisi pada menit puncak.' : 'Belum ada menit lengkap.'}</p>
         </div>
       ) : (

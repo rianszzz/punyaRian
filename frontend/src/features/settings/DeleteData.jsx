@@ -1,23 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { useConfirmFocus } from './useConfirmFocus';
 
 /** F-15: delete everything on this phone, behind an in-page confirmation. */
 export function DeleteData({ running, shiftCount, recorder, onDone }) {
   const [step, setStep] = useState('idle');
   const [result, setResult] = useState(null);
-  const open = useRef(null);
-  const cancel = useRef(null);
-  const was = useRef(step);
-
-  // Focus follows the swap: to "Batal" (the safe choice), then back to the button.
-  useEffect(() => {
-    if (step === 'confirm') {
-      cancel.current?.focus();
-      cancel.current?.scrollIntoView?.({ block: 'nearest' }); // clear of the dock (scroll-margin)
-    } else if (step === 'idle' && was.current !== 'idle') {
-      open.current?.focus();
-    }
-    was.current = step;
-  }, [step]);
+  const { open, cancel } = useConfirmFocus(step !== 'idle');
 
   async function remove() {
     setStep('deleting');

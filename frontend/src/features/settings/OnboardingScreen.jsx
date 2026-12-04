@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BAND_COPY } from '../../domain/bands';
+import { BAND_COPY, BANDS } from '../../domain/bands';
 import { BandIcon } from '../../ui/BandIcon';
 import { ArrowIcon, PinIcon, ShieldIcon } from '../../ui/icons';
 import { Logo } from '../../ui/Logo';
@@ -43,8 +43,8 @@ export function OnboardingScreen({ onDone }) {
         <h1>Pantau paparan PM2.5 selama shift</h1>
         <p>Tiga band yang terbaca sekilas. Catatan shift tetap di HP Anda.</p>
         <ul aria-label="Tiga band">
-          {Object.keys(BAND_COPY).map((band) => (
-            <li key={band} className={`legend-${band}`}>
+          {BANDS.map((band) => (
+            <li key={band} data-band={band}>
               <span aria-hidden="true">
                 <BandIcon band={band} onBand />
               </span>

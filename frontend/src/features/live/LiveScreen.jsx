@@ -175,7 +175,7 @@ function Running({ snapshot }) {
       </p>
 
       {current && copy ? (
-        <section className={`hero hero-band hero-${current.band}`} aria-labelledby="hero-title">
+        <section className="hero hero-band" data-band={current.band} aria-labelledby="hero-title">
           <div className="hero-top">
             <p className="hero-pill">
               <span aria-hidden="true">

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { getData } from '../../data';
-import { createBasecamp, errorText, joinBasecamp } from '../../data/api';
-import { session } from '../../data/session';
+import * as actions from '../../data/account';
+import { errorText } from '../../data/api';
+import { MIN_CONTRIBUTORS, NAME_MAX_LENGTH } from '../../domain/community';
+import { SERVER_UNREACHABLE_COPY, SESSION_EXPIRED_COPY } from '../../domain/copy';
+import { GoogleButton } from '../../ui/GoogleButton';
 import { ArrowIcon, CommunityIcon } from '../../ui/icons';
 import { Screen } from '../../ui/Screen';
 import { useSession } from '../../ui/useSession';
-import { GoogleButton } from './GoogleButton';
 import { Checking, JoinForm, ServerError } from './parts';
 
 function LoggedOut({ expired }) {
@@ -25,7 +27,7 @@ function LoggedOut({ expired }) {
         <p>
           Login hanya untuk kirim ringkasan ke basecamp. Monitor, riwayat lokal, dan cek masker tetap jalan tanpa akun.
         </p>
-        {expired && <p role="status">Sesi sudah berakhir. Masuk lagi.</p>}
+        {expired && <p role="status">{SESSION_EXPIRED_COPY}</p>}
         <GoogleButton returnTo="/komunitas" />
       </section>
 
@@ -42,7 +44,7 @@ function LoggedOut({ expired }) {
           <h2>Buat basecamp baru</h2>
           <p className="cm-chip">Koordinator</p>
         </div>
-        <p>Jadi koordinator komunitas. Buat kode undangan dan lihat heatmap agregat area (±1 km, ≥3 rider).</p>
+        <p>{`Jadi koordinator komunitas. Buat kode undangan dan lihat heatmap agregat area (±1 km, ≥${MIN_CONTRIBUTORS} rider).`}</p>
       </section>
     </>
   );
@@ -57,10 +59,8 @@ function Coordinated({ basecamp, member }) {
     setBusy(true);
     setError('');
     try {
-      await joinBasecamp(basecamp.inviteCode);
-      await session.refresh();
+      await actions.join(basecamp.inviteCode);
     } catch (reason) {
-      session.check(reason);
       setError(errorText(reason));
     }
     setBusy(false);
@@ -74,14 +74,14 @@ function Coordinated({ basecamp, member }) {
       </div>
       <p>Kode undangan, berikan ke rider:</p>
       <p className="cm-code">{basecamp.inviteCode}</p>
-      <Link to="/koordinator" state={{ basecampId: basecamp.id }} className="button-primary button-badged cm-action">
+      <Link to="/koordinator" state={{ basecampId: basecamp.id }} className="button-primary button-badged">
         <span>Buka dasbor</span>
         <span className="button-badge">
           <ArrowIcon />
         </span>
       </Link>
       {!member && (
-        <button type="button" className="button-secondary cm-action" disabled={busy} onClick={() => void join()}>
+        <button type="button" className="button-secondary" disabled={busy} onClick={() => void join()}>
           {busy ? 'Bergabung…' : 'Ikut berbagi sebagai anggota'}
         </button>
       )}
@@ -107,11 +107,11 @@ function CreateForm() {
     setError('');
     setCreated(null);
     try {
-      setCreated(await createBasecamp(name.trim()));
-      setName('');
-      await session.refresh();
+      await actions.create(name.trim(), (basecamp) => {
+        setCreated(basecamp);
+        setName('');
+      });
     } catch (reason) {
-      session.check(reason);
       setError(errorText(reason));
     }
     setBusy(false);
@@ -124,7 +124,7 @@ function CreateForm() {
         <p className="cm-chip">Koordinator</p>
       </div>
       <p>
-        Dapat kode undangan dan heatmap agregat area (±1 km, ≥3 rider). Jika akunmu dihapus, basecamp ini ikut terhapus.
+        {`Dapat kode undangan dan heatmap agregat area (±1 km, ≥${MIN_CONTRIBUTORS} rider). Jika akunmu dihapus, basecamp ini ikut terhapus.`}
       </p>
       <form className="cm-form" onSubmit={(event) => void create(event)}>
         <label htmlFor="cm-name">Nama basecamp</label>
@@ -132,11 +132,11 @@ function CreateForm() {
           id="cm-name"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          maxLength={60}
+          maxLength={NAME_MAX_LENGTH}
           required
           autoComplete="off"
         />
-        <button type="submit" className="button-primary button-badged cm-action" disabled={busy}>
+        <button type="submit" className="button-primary button-badged" disabled={busy}>
           <span>{busy ? 'Membuat…' : 'Buat Basecamp Baru'}</span>
           <span className="button-badge">
             <ArrowIcon />
@@ -170,7 +170,7 @@ function LoggedIn({ me }) {
             <p>
               Anggota: <strong>{me.memberships.map((basecamp) => basecamp.name).join(', ')}</strong>
             </p>
-            <Link to="/komunitas/bagikan" className="button-primary button-badged cm-action">
+            <Link to="/komunitas/bagikan" className="button-primary button-badged">
               <span>Bagikan ringkasan</span>
               <span className="button-badge">
                 <ArrowIcon />
@@ -217,7 +217,7 @@ export function CommunityScreen() {
     <Screen title="Komunitas" simulated={recorder.getSnapshot().simulated}>
       <div className="cm">
         {account.status === 'loading' && <Checking />}
-        {account.status === 'error' && <ServerError message="Server tidak bisa dihubungi." />}
+        {account.status === 'error' && <ServerError message={SERVER_UNREACHABLE_COPY} />}
         {(account.status === 'out' || account.status === 'error') && (
           <LoggedOut expired={account.status === 'out' && !!account.expired} />
         )}

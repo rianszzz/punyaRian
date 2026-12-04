@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createRecorder } from '../../data/recorder';
+import { createStore } from '../../data/store';
 import { fakeApi, ME, unauthorized } from '../../test/api';
-import { createFakes } from '../../test/fakes';
+import { breakWrites, createFakes } from '../../test/fakes';
 import { SettingsScreen } from './SettingsScreen';
 
 const data = vi.hoisted(() => ({ current: null }));
@@ -13,7 +15,10 @@ beforeEach(() => {
   data.current = fakes = createFakes();
   fakeApi({ 'GET /api/me': 'offline' });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 async function renderSettings() {
   await fakes.recorder.ready;
@@ -30,6 +35,19 @@ const button = (name) => screen.getByRole('button', { name });
 const toggle = () => screen.getByRole('switch', { name: 'Izin Lokasi' });
 
 describe('settings', () => {
+  it('does not count a shift that recovery is about to delete', async () => {
+    const store = createStore('ui-test-recovery');
+    await store.saveShift({ id: 'cut', startedAt: 1, endedAt: null, simulated: true, peak: null });
+    const feed = { simulated: true, start: () => () => {} };
+    data.current = { store, recorder: createRecorder({ store, feed, geolocation: fakes.geo }) };
+    render(
+      <MemoryRouter>
+        <SettingsScreen />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/shift tersimpan/)).toHaveProperty('textContent', '0 shift tersimpan');
+  });
+
   it('offers only the simulation as a data source', async () => {
     await renderSettings();
     expect(screen.getByRole('radio', { name: 'Simulasi' }).checked).toBe(true);
@@ -68,10 +86,22 @@ describe('settings', () => {
 
   it('says when the withdrawal could not be saved', async () => {
     await fakes.store.setConsent('map', true);
-    vi.spyOn(fakes.store, 'setConsent').mockResolvedValue(false);
     await renderSettings();
+    breakWrites('consent');
     fireEvent.click(await screen.findByRole('button', { name: 'Matikan peta' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Belum tersimpan di HP');
+  });
+
+  it('drops the unsaved notice once everything is deleted', async () => {
+    await fakes.store.setConsent('map', true);
+    await renderSettings();
+    breakWrites('consent');
+    fireEvent.click(await screen.findByRole('button', { name: 'Matikan peta' }));
+    await screen.findByText('Belum tersimpan di HP.');
+    fireEvent.click(button('Hapus Semua Data Lokal'));
+    fireEvent.click(button('Ya, hapus semua'));
+    await screen.findByText('Semua data lokal sudah dihapus.');
+    expect(screen.queryByText('Belum tersimpan di HP.')).toBeNull();
   });
 
   it('deletes nothing until confirmed', async () => {
@@ -147,6 +177,16 @@ describe('account', () => {
     fireEvent.click(button('Ya, tarik kontribusi'));
     expect(await screen.findByText('Kontribusimu dihapus dari server: 4 baris.')).toBeTruthy();
     expect((await fakes.store.getConsent()).share.granted).toBe(false);
+  });
+
+  it('says when the withdrawn share consent could not be saved', async () => {
+    fakeApi({ 'GET /api/me': [200, ME], 'DELETE /api/contributions': [200, { deletedContributions: 4 }] });
+    await fakes.store.setConsent('share', true);
+    await renderSettings();
+    breakWrites('consent');
+    fireEvent.click(await screen.findByRole('button', { name: /Tarik persetujuan komunitas/ }));
+    fireEvent.click(button('Ya, tarik kontribusi'));
+    expect(await screen.findByText(/4 baris\. Pencabutan persetujuan belum tersimpan di HP\./)).toBeTruthy();
   });
 
   it('warns a coordinator before deleting the account', async () => {
