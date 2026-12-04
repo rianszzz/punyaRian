@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 /**
  * Keeps the screen on while `active`, so recording is not throttled (T-34a). The browser drops
- * the lock when the page is hidden, so it is asked again on return. Unsupported or refused: nothing.
+ * the lock when the page is hidden, so it is asked again on return.
  */
 export function useWakeLock(active) {
   useEffect(() => {

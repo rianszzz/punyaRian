@@ -4,7 +4,6 @@ const W = 122;
 const H = 38;
 const PAD = 4; // room for the end dot
 
-/** PM2.5 of the latest minutes, oldest first. */
 export function Sparkline({ values }) {
   if (values.length === 0) return <span className="trend-empty">Belum ada menit</span>;
 

@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { browserGeolocation } from './geolocation';
+
+afterEach(() => vi.unstubAllGlobals());
 
 function fakeApi() {
   const api = {
@@ -57,8 +59,9 @@ describe('browserGeolocation', () => {
     expect(await geo.request()).toBe(expected);
   });
 
-  it('works without a geolocation API', async () => {
-    const geo = browserGeolocation(undefined);
+  it('works in a browser without geolocation', async () => {
+    vi.stubGlobal('navigator', {});
+    const geo = browserGeolocation();
     const onError = vi.fn();
     geo.watch(vi.fn(), onError)();
     expect(onError).toHaveBeenCalledWith(true);

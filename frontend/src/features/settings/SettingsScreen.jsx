@@ -21,7 +21,6 @@ export function SettingsScreen() {
   const [error, setError] = useState('');
   const [shiftCount, setShiftCount] = useState(null);
 
-  // What is on the phone. Read again after deleting.
   const load = useCallback(() => {
     store.getConsent().then(
       (consent) => setMap(consent.map.granted),

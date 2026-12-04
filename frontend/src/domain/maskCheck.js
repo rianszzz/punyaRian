@@ -8,7 +8,6 @@ const MAX_FIX_GAP_MS = 5_000;
 export const MASK_RULE_COPY = `Muncul setelah berhenti ≥${STOP_DURATION_MS / 1000} detik (<${STOP_SPEED_KMH} km/jam).`;
 
 /** Holds times only. Speed is never kept (F-25). */
-
 export const initialMaskCheck = {
   band: null,
   stopSince: null,
@@ -19,7 +18,7 @@ export const initialMaskCheck = {
 
 export function maskCheck(state, event) {
   if (event.type === 'dismiss') return { ...state, prompt: false };
-  // Location consent revoked: forget the stop, but not that this red episode was already reminded.
+  // Revoking location does not start a new red episode.
   if (event.type === 'locationOff') return { ...initialMaskCheck, band: state.band, reminded: state.reminded };
 
   let next;

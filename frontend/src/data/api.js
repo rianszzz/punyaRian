@@ -17,7 +17,6 @@ import { SERVER_UNREACHABLE_COPY, SESSION_EXPIRED_COPY } from '../domain/copy';
  */
 /** DELETE /api/me and /api/contributions. @typedef {{ deletedContributions: number }} Deleted */
 
-/** status 0: the server was not reached. */
 export class ApiError extends Error {
   status;
   code;
@@ -77,7 +76,7 @@ export const getSummary = (basecampId) => request('GET', `/basecamps/${encodeURI
 export const signOut = () => request('POST', '/auth/sign-out', {});
 
 /**
- * In requests of at most 500 rows. Sending the same rows again is harmless: the server merges them.
+ * Sending the same rows again is harmless: the server merges them.
  * @param {string} basecampId
  * @param {import('../domain/community').ShareRow[]} rows
  * @returns {Promise<number>} rows accepted
@@ -110,7 +109,7 @@ export function forgetGoogleTrip() {
   }
 }
 
-/** Leaves the app for Google. `returnTo` is a path of this app, also used when login fails. */
+/** `returnTo` must be a path of this app. */
 export async function signInWithGoogle(returnTo) {
   const { url } = await request('POST', '/auth/sign-in/social', {
     provider: 'google',

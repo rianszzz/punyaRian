@@ -3,7 +3,6 @@ import { BandIcon } from '../../ui/BandIcon';
 import { bandsText } from './format';
 import './shift.css';
 
-/** Share of minutes per band. The numbers are in the accessible name. */
 export function BandBar({ counts, className = '' }) {
   return (
     <div className={`sh-bar ${className}`} role="img" aria-label={`Proporsi band: ${bandsText(counts)}`}>

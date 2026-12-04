@@ -13,7 +13,6 @@ export function readSavedTheme() {
   }
 }
 
-/** A manual choice wins; otherwise follow the phone. */
 export function resolveTheme(saved, prefersDark) {
   return saved ?? (prefersDark ? 'dark' : 'light');
 }
@@ -39,7 +38,6 @@ function subscribe(onChange) {
   return () => query.removeEventListener('change', onChange);
 }
 
-/** The theme currently on screen, and a setter that remembers the choice. */
 export function useTheme() {
   const [saved, setSaved] = useState(readSavedTheme);
   const prefersDark = useSyncExternalStore(subscribe, () => prefersDarkQuery().matches);

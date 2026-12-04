@@ -162,6 +162,8 @@ describe('share', () => {
     fireEvent.click(button(/Setuju & Kirim/));
     expect((await screen.findByRole('alert')).textContent).toContain('Belum terkirim.');
     expect(api.keys().filter((k) => k === 'POST /api/contributions')).toHaveLength(1);
+    // The approval stays on record: part of an upload can reach the server even when it fails.
+    expect((await fakes.store.getConsent()).share.granted).toBe(true);
 
     api.routes['POST /api/contributions'] = [200, { accepted: 1 }];
     fireEvent.click(button('Coba kirim lagi'));
@@ -244,6 +246,26 @@ describe('coordinator', () => {
     api.routes['GET /api/basecamps/b1/summary'] = [200, summary];
     fireEvent.click(button('Coba lagi'));
     expect(await screen.findByRole('table')).toBeTruthy();
+  });
+
+  it('switches basecamp, and says when it is gone', async () => {
+    const second = { id: 'b2', name: 'Basecamp Dua', inviteCode: 'HGFEDCBA32' };
+    const api = fakeApi({
+      'GET /api/me': [200, { ...ME, coordinated: [...coordinator.coordinated, second] }],
+      'GET /api/basecamps/b1/summary': [200, summary],
+      'GET /api/basecamps/b2/summary': [200, { ...summary, basecamp: second, cells: [summary.cells.at(-1)] }],
+    });
+    show(<CoordinatorScreen />);
+    await screen.findByRole('table');
+    fireEvent.change(screen.getByLabelText('Basecamp'), { target: { value: 'b2' } });
+    await waitFor(() => expect(document.body.textContent).toContain('Area A • -6.36,106.81'));
+    expect(document.body.textContent).not.toContain('-6.38,106.83');
+    expect(screen.getByText(second.inviteCode)).toBeTruthy();
+
+    api.routes['GET /api/basecamps/b2/summary'] = [404, { error: { code: 'not_found' } }];
+    fireEvent.click(button('Muat ulang'));
+    expect((await screen.findByRole('alert')).textContent).toContain('Basecamp tidak ditemukan.');
+    expect(screen.queryByRole('table')).toBeNull();
   });
 
   it('asks for nothing when the user coordinates no basecamp', async () => {

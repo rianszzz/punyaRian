@@ -3,11 +3,9 @@ import { correctPm25 } from './correction';
 import { hasPosition } from './position';
 
 export const MINUTE_MS = 60_000;
-/** A window with fewer 1 Hz samples (dropouts, a short last minute) is not a minute: dropped. */
 export const MIN_SAMPLES = 30;
 
 export const minuteEnd = (minute) => minute.t + MINUTE_MS;
-/** A whole minute is missing between the minute that starts at `minuteStart` and the instant `t`. */
 export const isDataGap = (minuteStart, t) => t - minuteStart >= 2 * MINUTE_MS;
 
 /** @typedef {import('./reading').Reading & Partial<import('./position').Position>} Sample */
@@ -29,7 +27,6 @@ function toMinute(t, samples) {
     rh: mean((s) => s.rh),
     band: bandOf(pm25),
   };
-  // The minute is placed where the rider last was during it.
   const located = samples.findLast(hasPosition);
   return located ? { ...minute, lat: located.lat, lon: located.lon } : minute;
 }
@@ -49,7 +46,6 @@ export function createAverager(anchor) {
   };
 
   return {
-    /** Returns the previous minute when this sample falls outside its window. */
     add(sample) {
       let done = null;
       if (sample.t < start || sample.t >= start + MINUTE_MS) {
@@ -60,7 +56,6 @@ export function createAverager(anchor) {
       samples.push(sample);
       return done;
     },
-    /** The partial last minute, or null if it is too short. */
     finish: close,
     /** Location consent revoked: drop positions not yet written. */
     forgetLocation() {

@@ -1,9 +1,7 @@
-// What the rider does with the account or on the server, together with the steps that must follow.
 import * as api from './api';
 import { getData } from './index';
 import { session } from './session';
 
-/** A 401 from any of these means the session is gone. */
 async function checked(request) {
   try {
     return await request;
@@ -14,7 +12,6 @@ async function checked(request) {
 }
 
 /**
- * `onJoined` runs before the account is re-read, so the screen can answer at once.
  * @param {string} inviteCode
  * @param {(basecamp: import('./api').Basecamp) => void} [onJoined]
  */
@@ -25,7 +22,6 @@ export async function join(inviteCode, onJoined) {
 }
 
 /**
- * `onCreated` as `onJoined` above.
  * @param {string} name
  * @param {(basecamp: import('./api').CoordinatedBasecamp) => void} onCreated
  */
@@ -40,7 +36,7 @@ export async function signOut() {
   session.end();
 }
 
-/** With the server rows gone, so is the consent to share. `saved` is false if the phone could not store that. */
+/** With the server rows gone, so is the consent to share. */
 async function revokeShare(request) {
   const { deletedContributions } = await checked(request);
   const saved = await getData().store.setConsent('share', false);

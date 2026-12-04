@@ -32,7 +32,7 @@ function lengthOf({ shift, summary }) {
 
 function Week({ entries }) {
   const unsaved = useUnsaved();
-  const since = dayStart(Date.now(), 6); // today and the 6 days before
+  const since = dayStart(Date.now(), 6);
   const week = entries.filter(({ shift }) => shift.startedAt >= since);
   const counts = countBands(week.flatMap(({ summary }) => summary.series));
 
@@ -80,7 +80,7 @@ function ShiftCard({ entry, onDeleted }) {
     setBusy(true);
     setFailed(false);
     try {
-      await getData().recorder.deleteShift(shift.id); // recorder: stops it first if running
+      await getData().recorder.deleteShift(shift.id);
       onDeleted();
     } catch {
       setFailed(true);

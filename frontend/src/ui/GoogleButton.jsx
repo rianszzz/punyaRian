@@ -3,7 +3,6 @@ import { useLocation } from 'react-router';
 import { errorText, signInWithGoogle } from '../data/api';
 import './GoogleButton.css';
 
-/** Sign in with Google, and return to `returnTo`. */
 export function GoogleButton({ returnTo }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

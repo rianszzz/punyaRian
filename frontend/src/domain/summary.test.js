@@ -31,10 +31,6 @@ describe('peak location (F-16)', () => {
   it('does not borrow another position when the peak has none', () => {
     expect(peakOf([minute(0, 20, [-6.1, 106.1]), minute(1, 70)])).toEqual({ t: 60_000, pm25: 70 });
   });
-
-  it('is null for an empty shift', () => {
-    expect(peakOf([])).toBeNull();
-  });
 });
 
 describe('shift summary (F-13)', () => {

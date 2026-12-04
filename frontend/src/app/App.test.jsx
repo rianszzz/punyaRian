@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getData } from '../data';
 import { fakeApi, ME, unauthorized } from '../test/api';
 import { App } from './App';
@@ -21,8 +21,10 @@ const dock = () => screen.getByRole('navigation', { name: 'Navigasi utama' });
 const menu = () => screen.getByRole('dialog', { hidden: true });
 const openMenu = () => fireEvent.click(screen.getByRole('button', { name: 'Buka menu' }));
 
+beforeEach(() => void fakeApi({ 'GET /api/me': unauthorized }));
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -39,7 +41,6 @@ describe('welcome splash', () => {
 
 describe('returning from Google', () => {
   it('skips the splash once, and only once (T-41b)', () => {
-    fakeApi({ 'GET /api/me': unauthorized });
     sessionStorage.setItem('oauth', '1');
     renderApp('/komunitas', { skipSplash: false });
     expect(title()).toBe('Komunitas');
@@ -153,7 +154,6 @@ describe('onboarding gate', () => {
     cleanup();
     renderApp('/', { onboarded: false });
     expect(title()).toBe('Pantau');
-    request.mockRestore();
   });
 
   it('asks for location through the recorder, then goes on even if that fails', async () => {
@@ -162,19 +162,16 @@ describe('onboarding gate', () => {
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: /Aktifkan Lokasi/ })));
     expect(request).toHaveBeenCalledWith(true);
     expect(title()).toBe('Pantau');
-    request.mockRestore();
   });
 
   it('still lets the rider in when storage is blocked', () => {
     const blocked = () => {
       throw new Error('SecurityError');
     };
-    const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
-    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
     renderApp('/', { onboarded: false });
     fireEvent.click(screen.getByRole('button', { name: 'Lewati Izin Lokasi' }));
     expect(title()).toBe('Pantau');
-    get.mockRestore();
-    set.mockRestore();
   });
 });

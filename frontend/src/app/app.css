@@ -38,8 +38,6 @@ html:has(dialog[open]) {
   overflow: hidden;
 }
 
-/* ---------- layout and screen header ---------- */
-
 .shell {
   position: relative;
   max-width: 480px;
@@ -78,8 +76,6 @@ html:has(dialog[open]) {
   border-radius: 50%;
   background: var(--surface);
 }
-
-/* ---------- bottom dock ---------- */
 
 .dock {
   --r-outer: 34px; /* pill: half its height */
@@ -127,8 +123,6 @@ html:has(dialog[open]) {
     width: calc(100% - 16px);
   }
 }
-
-/* ---------- side menu ---------- */
 
 .drawer {
   width: min(300px, 100% - 48px);
@@ -263,8 +257,6 @@ html:has(dialog[open]) {
   background: none;
   font-weight: 700;
 }
-
-/* ---------- welcome splash ---------- */
 
 .welcome {
   position: fixed;

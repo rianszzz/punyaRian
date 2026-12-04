@@ -1,7 +1,6 @@
 import { getData } from '../data';
 import { useUnsaved } from './useUnsaved';
 
-/** Shown on any screen while something is only in memory. */
 export function SaveFailed() {
   const { store } = getData();
   if (!useUnsaved()) return null;

@@ -1,9 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-/**
- * Focus follows the swap between a button (`open`) and its confirmation: to "Batal" (`cancel`, the safe
- * choice) while `asking`, then back to the button.
- */
+/** `cancel` is "Batal", the safe choice, so it takes the focus. */
 export function useConfirmFocus(asking) {
   const open = useRef(null);
   const cancel = useRef(null);

@@ -53,7 +53,6 @@ describe('settings', () => {
     expect(screen.getByRole('radio', { name: 'Simulasi' }).checked).toBe(true);
     expect(screen.getByRole('radio', { name: 'Bluetooth (Final Day)' }).disabled).toBe(true);
     expect(document.body.textContent).toContain('Tanpa pelacak. Peta Google hanya dimuat jika Anda memintanya.');
-    // No server here: the account card says so and the rest works.
     expect(await screen.findByText(/Server tidak bisa dihubungi/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Keluar|Hapus akun/ })).toBeNull();
   });

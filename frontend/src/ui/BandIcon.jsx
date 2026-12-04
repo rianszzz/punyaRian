@@ -13,10 +13,7 @@ const MARK = {
 };
 const COLOR = { green: 'var(--band-green)', yellow: 'var(--band-yellow)', red: 'var(--band-red)' };
 
-/**
- * `onBand`: the icon sits on its own band colour (dark shape, coloured mark).
- * Otherwise it sits on a neutral surface (band-coloured shape, dark mark).
- */
+/** `onBand`: set when the icon sits on its own band colour rather than a neutral surface. */
 export function BandIcon({ band, size = 20, onBand = false }) {
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" role="img" aria-label={BAND_COPY[band].label}>

@@ -25,10 +25,7 @@ const noConsent = () => ({
 
 const minutesOf = (shiftId) => IDBKeyRange.bound([shiftId, -Infinity], [shiftId, Infinity]);
 
-/**
- * IndexedDB on the phone (F-11, F-15). A failed write stays in memory, still readable,
- * and is retried on the next write or flush(). Deletes reject if they did not happen.
- */
+/** IndexedDB on the phone (F-11, F-15). */
 export function createStore(name = 'breathsafe') {
   let connection = null;
   const pending = new Map();
@@ -37,7 +34,6 @@ export function createStore(name = 'breathsafe') {
   let unsaved = false;
   const listeners = new Set();
 
-  /** Between operations only: a write still in progress is not "unsaved". */
   function settle() {
     const next = pending.size > 0 || pendingConsent !== null;
     if (next === unsaved) return;
@@ -70,7 +66,7 @@ export function createStore(name = 'breathsafe') {
       });
       return opened;
     })().catch((error) => {
-      connection = null; // try again next time
+      connection = null;
       throw error;
     });
     return connection;
@@ -118,7 +114,6 @@ export function createStore(name = 'breathsafe') {
     }
   }
 
-  /** Stored rows; if storage cannot be read, only rethrow when memory has nothing either. */
   async function read(query, empty, inMemory) {
     try {
       return await query(await db());
@@ -130,7 +125,6 @@ export function createStore(name = 'breathsafe') {
 
   return {
     /**
-     * Resolves false if the data is only in memory for now.
      * @param {Shift} shift
      * @param {import('../domain/average').Minute} [minute]
      */
@@ -144,15 +138,13 @@ export function createStore(name = 'breathsafe') {
       });
     },
     flush: () => serial(write),
-    /** True while something has not reached IndexedDB: closing the app now would lose it. */
     unsaved: () => unsaved,
-    /** Called when unsaved() changes. */
     subscribe(listener) {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
 
-    /** Newest first. @returns {Promise<Shift[]>} */
+    /** @returns {Promise<Shift[]>} */
     listShifts() {
       return serial(async () => {
         const stored = await read((d) => d.getAll('shifts'), [], pending.size > 0);
@@ -165,7 +157,7 @@ export function createStore(name = 'breathsafe') {
     getShift(id) {
       return serial(async () => pending.get(id)?.shift ?? (await read((d) => d.get('shifts', id), undefined, false)));
     },
-    /** In time order. @returns {Promise<import('../domain/average').Minute[]>} */
+    /** @returns {Promise<import('../domain/average').Minute[]>} */
     getMinutes(shiftId) {
       return serial(async () => {
         const entry = pending.get(shiftId);
@@ -187,7 +179,6 @@ export function createStore(name = 'breathsafe') {
         ]);
       });
     },
-    /** Everything on this phone, consent included. */
     clear() {
       return serial(async () => {
         pending.clear();
@@ -204,7 +195,6 @@ export function createStore(name = 'breathsafe') {
 
     /** @returns {Promise<Consent>} */
     getConsent: () => serial(readConsent),
-    /** Resolves false if the choice could not be saved and will not survive a reload. */
     setConsent(key, granted) {
       return serial(async () => {
         pendingConsent = { ...(await readConsent()), [key]: { granted, at: Date.now() } };

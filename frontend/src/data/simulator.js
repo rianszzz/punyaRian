@@ -1,11 +1,10 @@
 import { parseRecord } from '../domain/reading';
 
-// Target corrected PM2.5 per minute: green, yellow, red, red, yellow, green, then again.
+// Target corrected PM2.5, one per minute.
 const PHASES = [10, 35, 70, 80, 30, 8];
 /** A throttled background tab catches up at most this many seconds. */
 const MAX_CATCH_UP = 120;
 
-/** Pseudo-random 0..1, a pure function of (seed, i). */
 function noise(seed, i) {
   let x = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(i + 1, 0xc2b2ae35);
   x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
@@ -13,7 +12,7 @@ function noise(seed, i) {
   return ((x ^ (x >>> 16)) >>> 0) / 2 ** 32;
 }
 
-/** The unit record at `second` of a run. Invented data, not a measurement. */
+/** Invented data, not a measurement. */
 export function simulatedRecord(seed, second) {
   const jitter = (channel, span) => (noise(seed, second * 3 + channel) - 0.5) * 2 * span;
   const rh = Math.round(72 + jitter(0, 4));
@@ -23,11 +22,7 @@ export function simulatedRecord(seed, second) {
   return { pm25, pm10: Math.round(pm25 * 1.35), temp: Math.round((31 + jitter(2, 1)) * 10) / 10, rh };
 }
 
-/**
- * 1 record per simulated second. `speed` 60 plays a minute per real second.
- * Same seed, same values.
- * @returns {import('./feed').Feed}
- */
+/** @returns {import('./feed').Feed} */
 export function createSimulator({ seed = 1, speed = 1 } = {}) {
   if (!(speed > 0 && Number.isFinite(speed))) throw new RangeError('speed must be a positive number');
   let startedAt = null;

@@ -4,7 +4,7 @@
 /** From the lowest exposure to the highest. @type {Band[]} */
 export const BANDS = ['green', 'yellow', 'red'];
 
-/** F-04: green up to GREEN_MAX, red from RED_MIN. */
+/** F-04 thresholds. */
 export const GREEN_MAX = 15.5;
 export const RED_MIN = 55.5;
 
@@ -17,7 +17,7 @@ export function bandOf(pm25) {
   return value >= RED_MIN ? 'red' : 'yellow';
 }
 
-/** Minutes per band. @param {{ band: Band }[]} minutes @returns {BandCounts} */
+/** @param {{ band: Band }[]} minutes @returns {BandCounts} */
 export function countBands(minutes) {
   const count = { green: 0, yellow: 0, red: 0 };
   for (const minute of minutes) count[minute.band]++;

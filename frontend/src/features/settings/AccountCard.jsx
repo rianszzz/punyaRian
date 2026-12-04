@@ -8,7 +8,6 @@ import { ArrowIcon } from '../../ui/icons';
 import { useSession } from '../../ui/useSession';
 import { useConfirmFocus } from './useConfirmFocus';
 
-/** A button that asks in the page before it runs. */
 function Confirm({ trigger, className, question, yes, busy, disabled, onYes }) {
   const [asking, setAsking] = useState(false);
   const { open, cancel } = useConfirmFocus(asking);

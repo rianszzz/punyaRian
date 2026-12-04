@@ -18,7 +18,6 @@ export function breakWrites(storeName) {
   });
 }
 
-/** The real store and recorder, with a hand-driven feed and geolocation. */
 export function createFakes({ locationAllowed = true } = {}) {
   let emit = null;
   let onFix = null;
@@ -53,7 +52,6 @@ export function createFakes({ locationAllowed = true } = {}) {
         for (let i = 0; i < seconds; i++) emit({ t: START + second++ * 1000, pm25, pm10: 48, temp: 31, rh: 70 });
       });
     },
-    /** Stands still for `seconds` of phone time. */
     standStill(seconds, speed = 0) {
       const clock = vi.spyOn(Date, 'now');
       act(() => {

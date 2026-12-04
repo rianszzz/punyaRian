@@ -5,7 +5,6 @@ import { areaCell, heatmap, mainBand, shareRows, wibDay } from './community';
 const NOW = Date.parse('2026-12-04T12:00:00+07:00');
 const at = (iso) => Date.parse(`${iso}+07:00`);
 
-/** lat or lon null: not recorded. */
 function minute(t, band = 'green', lat = -6.3712, lon = 106.8341) {
   const base = { t, pm25Raw: 20, pm25: 10, pm10: 30, temp: 31, rh: 70, band };
   return lat === null || lon === null ? base : { ...base, lat, lon };

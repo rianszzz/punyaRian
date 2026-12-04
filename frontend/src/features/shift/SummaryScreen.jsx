@@ -127,7 +127,7 @@ export function SummaryScreen() {
   const { data, error, retry } = useStored(shiftId, () => loadShift(shiftId));
   const positioned = useRef(false);
 
-  // Once, after the content exists: "Lihat lokasi" lands on the location card (F-19a), else the top.
+  // F-19a: "Lihat lokasi" lands on the location card; otherwise start at the top.
   useEffect(() => {
     if (positioned.current || !data) return;
     positioned.current = true;

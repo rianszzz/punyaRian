@@ -19,7 +19,7 @@ import { areaLabel, hasPosition } from './position';
  *   band: import('./bands').Band, fewest: number, most: number }} Area
  */
 
-// Mirrored from the server (backend/src/routes/, backend/src/services/). Change both together.
+// Mirrored from the server (backend/src/contributions.js, days.js, basecamps.js). Change both together.
 export const MIN_CONTRIBUTORS = 3;
 export const MAX_AGE_DAYS = 30;
 export const MAX_ROWS = 500;
@@ -43,8 +43,7 @@ const coordinate = (value) => {
 export const areaCell = (lat, lon) => `${coordinate(lat)},${coordinate(lon)}`;
 
 /**
- * One row per WIB date, hour and area, keeping the worst band. Left out: minutes without
- * location, and dates the server refuses (older than 30 days, or after today).
+ * Dates the server refuses are left out and counted.
  * @param {import('./average').Minute[]} minutes
  * @returns {{ rows: ShareRow[], noLocation: number, outOfRange: number }}
  */
@@ -83,14 +82,13 @@ export function shareRows(minutes, now) {
 }
 
 /**
- * The band most contributors reported; a tie goes to the worse one.
+ * A tie goes to the worse band.
  * @param {import('./bands').BandCounts} bands
  * @returns {import('./bands').Band}
  */
 export const mainBand = (bands) => BANDS.toReversed().reduce((best, band) => (bands[band] > bands[best] ? band : best));
 
 /**
- * One day as hour (columns) by area (rows).
  * @param {Cell[]} cells
  * @returns {{ hours: number[], areas: Area[] }}
  */

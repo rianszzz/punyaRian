@@ -9,7 +9,6 @@ vi.mock('../../data', () => ({ getData: () => data.current }));
 let fakes;
 beforeEach(() => void (data.current = fakes = createFakes()));
 
-/** A shift in a red minute, location on. */
 async function redShift() {
   render(<MaskPrompt />);
   await act(async () => {

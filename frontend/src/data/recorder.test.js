@@ -27,13 +27,32 @@ function fakeGeo(allow = true) {
   };
 }
 
-function setup({ feed = createSimulator(), gps = fakeGeo() } = {}) {
+/** Raw PM2.5 per minute; at RH 70 these read green, yellow, red, red. */
+const RAW = [20, 70, 150, 150];
+
+/** 1 reading per second, RAW[n] during minute n, the last one from then on. */
+function scriptedFeed() {
+  let timer;
+  const stop = vi.fn(() => clearInterval(timer));
+  const start = vi.fn((onReading) => {
+    const origin = Date.now();
+    let second = 0;
+    timer = setInterval(() => {
+      second++;
+      const pm25 = RAW[Math.min(Math.floor(second / 60), RAW.length - 1)];
+      onReading({ t: origin + second * 1000, pm25, pm10: 48, temp: 31, rh: 70 });
+    }, 1000);
+    return stop;
+  });
+  return { simulated: true, start, stop };
+}
+
+function setup({ feed = scriptedFeed(), gps = fakeGeo() } = {}) {
   const store = createStore();
   const recorder = createRecorder({ store, feed, geolocation: gps.geo });
   return { store, recorder, gps };
 }
 
-/** Advance the clock second by second, optionally reporting a position each time. */
 function pass(seconds, each) {
   for (let i = 0; i < seconds; i++) {
     each?.();
@@ -54,7 +73,8 @@ afterEach(() => {
 
 describe('recording a shift', () => {
   it('collects, then shows a band per minute and logs it', async () => {
-    const { recorder, store } = setup();
+    const feed = scriptedFeed();
+    const { recorder, store } = setup({ feed });
     const listener = vi.fn();
     recorder.subscribe(listener);
     await recorder.start();
@@ -73,12 +93,13 @@ describe('recording a shift', () => {
     const id = await recorder.stop();
     const saved = await createStore().getShift(id);
     expect(saved).toMatchObject({ startedAt: T0, endedAt: T0 + 180_000, simulated: true });
-    expect(saved.peak.pm25).toBeGreaterThanOrEqual(55.5);
+    expect(saved.peak.pm25).toBeCloseTo(78.316, 10);
     const minutes = await store.getMinutes(id);
     expect(minutes).toHaveLength(3);
-    expect(minutes[2].pm25Raw).not.toBe(minutes[2].pm25);
+    expect(minutes[2].pm25Raw).toBe(150);
+    expect(minutes[2].pm25).toBeCloseTo(78.316, 10);
     expect(recorder.getSnapshot()).toMatchObject({ status: 'idle', shift: null, minutes: [] });
-    expect(vi.getTimerCount()).toBe(0);
+    expect(feed.stop).toHaveBeenCalledOnce();
   });
 
   it('keeps a long enough partial last minute and drops a short one', async () => {
@@ -101,26 +122,21 @@ describe('recording a shift', () => {
   });
 
   it('ignores a second start', async () => {
-    const { recorder, store } = setup();
+    const feed = scriptedFeed();
+    const { recorder, store } = setup({ feed });
     await Promise.all([recorder.start(), recorder.start()]);
     await recorder.start();
     expect(await store.listShifts()).toHaveLength(1);
-    expect(vi.getTimerCount()).toBe(1);
+    expect(feed.start).toHaveBeenCalledOnce();
   });
 
-  it('works on an accelerated clock', async () => {
+  it("logs by the feed's own clock when it has one", async () => {
     const { recorder, store } = setup({ feed: createSimulator({ speed: 60 }) });
     await recorder.start();
     vi.advanceTimersByTime(6000);
     const id = await recorder.stop();
-    expect((await store.getMinutes(id)).slice(0, 6).map((m) => m.band)).toEqual([
-      'green',
-      'yellow',
-      'red',
-      'red',
-      'yellow',
-      'green',
-    ]);
+    const starts = (await store.getMinutes(id)).map((m) => m.t - T0);
+    expect(starts).toEqual([0, 60_000, 120_000, 180_000, 240_000, 300_000]);
     expect((await store.getShift(id)).endedAt).toBe(T0 + 360_000);
   });
 

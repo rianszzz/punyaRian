@@ -17,13 +17,9 @@ import { peakOf } from '../domain/summary';
  * @typedef {ReturnType<typeof createRecorder>} Recorder
  */
 
-/** An older fix says nothing about where the rider is now. */
 const LOCATION_MAX_AGE_MS = 15_000;
 
-/**
- * A shift cut off by closing the app is ended at its last saved minute, not resumed.
- * One without a single minute is removed. Returns the ids of the shifts it ended.
- */
+/** A shift cut off by closing the app is not resumed. */
 async function endUnfinished(store) {
   const ended = [];
   for (const shift of await store.listShifts()) {
@@ -43,7 +39,7 @@ async function endUnfinished(store) {
 const idle = { status: 'idle', shift: null, minutes: [], current: null, latest: null, maskPrompt: false };
 
 /**
- * feed -> correction -> minute average -> band -> storage. Create one per app.
+ * Create one per app.
  * @param {{ store: import('./store').Store, feed: import('./feed').Feed,
  *   geolocation: import('./geolocation').Geo }} sources
  */
@@ -104,14 +100,12 @@ export function createRecorder({ store, feed, geolocation }) {
     const here = fix && Date.now() - fix.at <= LOCATION_MAX_AGE_MS ? { lat: fix.lat, lon: fix.lon } : null;
     const minute = averager.add({ ...reading, ...here });
     if (minute) addMinute(minute);
-    // After a data gap the old band no longer describes the air.
     const stale = snapshot.current && isDataGap(snapshot.current.t, reading.t);
     set(stale ? { latest: reading, current: null } : { latest: reading });
     const band = snapshot.current?.band ?? null;
     if (band !== mask.band) applyMask({ type: 'band', band, t: Date.now() });
   }
 
-  /** Stops the sources without writing anything. */
   function halt() {
     stopFeed?.();
     stopFeed = null;
@@ -120,7 +114,6 @@ export function createRecorder({ store, feed, geolocation }) {
     set({ ...idle, minutes: [] });
   }
 
-  /** Resolves with the shifts that were left open last time. start() waits for it. */
   const ready = (async () => {
     const ended = await endUnfinished(store).catch(() => []); // unreadable storage: leave as is
     const consent = await store.getConsent();
@@ -137,7 +130,6 @@ export function createRecorder({ store, feed, geolocation }) {
       return () => void listeners.delete(listener);
     },
 
-    /** Shift reads wait for recovery, so a shift cut off last time is ended or removed first. */
     listShifts: () => ready.then(() => store.listShifts()),
     getShift: (id) => ready.then(() => store.getShift(id)),
     getMinutes: (shiftId) => ready.then(() => store.getMinutes(shiftId)),
@@ -166,7 +158,6 @@ export function createRecorder({ store, feed, geolocation }) {
       }
     },
 
-    /** Resolves with the shift id, or null if there was nothing to keep. */
     async stop() {
       if (snapshot.status !== 'running') return null;
       const endedAt = now();
@@ -185,13 +176,13 @@ export function createRecorder({ store, feed, geolocation }) {
 
     dismissPrompt: () => applyMask({ type: 'dismiss' }),
 
-    /** F-12. Resolves with whether location is now on. Revoking stops it at once. */
+    /** F-12: revoking stops location at once. */
     async setLocationConsent(wanted) {
       const change = ++consentChanges;
       let granted = false;
       if (wanted) {
         granted = await geolocation.request();
-        if (change !== consentChanges) return snapshot.location === 'on'; // superseded
+        if (change !== consentChanges) return snapshot.location === 'on';
         unwatch(); // a watch that was refused earlier is dead
         set({ location: granted ? 'on' : 'denied' });
         watch();

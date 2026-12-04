@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { initialMaskCheck, maskCheck, STOP_SPEED_MPS } from './maskCheck';
+import { initialMaskCheck, maskCheck } from './maskCheck';
 
 const run = (events, state = initialMaskCheck) => events.reduce(maskCheck, state);
 const speed = (t, value = 0) => ({ type: 'speed', speed: value, t });
@@ -13,19 +13,15 @@ const red = run([band(0, 'red')]);
 const prompted = run(stopped(0, 10_000), red);
 
 describe('safe stop (F-20)', () => {
-  it('uses 2 km/h in metres per second', () => {
-    expect(STOP_SPEED_MPS).toBeCloseTo(0.5556, 4);
-  });
-
   it('needs the full 10 s: 9.9 s is not enough', () => {
     const almost = run([...stopped(0, 9000), speed(9900)], red);
     expect(almost.prompt).toBe(false);
     expect(run([speed(10_000)], almost).prompt).toBe(true);
   });
 
-  it('treats just under 2 km/h as stopped and 2 km/h as moving', () => {
-    expect(run(stopped(0, 10_000, 0.555), red).prompt).toBe(true);
-    expect(run(stopped(0, 30_000, STOP_SPEED_MPS), red).prompt).toBe(false);
+  it('treats just under 2 km/h as stopped and 2 km/h as moving (speed arrives in m/s)', () => {
+    expect(run(stopped(0, 10_000, 1.99 / 3.6), red).prompt).toBe(true);
+    expect(run(stopped(0, 30_000, 2 / 3.6), red).prompt).toBe(false);
   });
 
   it('restarts the count after any movement', () => {
@@ -53,11 +49,9 @@ describe('safe stop (F-20)', () => {
     expect(run([band(0, 'red'), band(60_000, 'red')]).prompt).toBe(false);
   });
 
-  it('keeps no speed in its state (F-25)', () => {
-    expect(Object.keys(run(stopped(0, 3000, 0.4), red)).sort()).toEqual(
-      ['band', 'lastSlowAt', 'prompt', 'reminded', 'stopSince'].sort(),
-    );
-    expect(JSON.stringify(run(stopped(0, 3000, 0.4), red))).not.toContain('0.4');
+  it('keeps no speed (F-25): different speeds leave the same state', () => {
+    expect(run(stopped(0, 3000, 0.4), red)).toEqual(run(stopped(0, 3000, 0.1), red));
+    expect(run([speed(0, 3)], red)).toEqual(run([speed(0, 8)], red));
   });
 });
 
@@ -100,8 +94,16 @@ describe('mask prompt (F-21..F-23)', () => {
     expect(run([speed(11_000), speed(12_000), band(12_000, 'red')], left).prompt).toBe(true);
   });
 
-  it('forgets the stop but not the episode when location is revoked', () => {
-    expect(run([{ type: 'locationOff' }], prompted)).toEqual({ ...initialMaskCheck, band: 'red', reminded: true });
+  it('does not prompt again in the same episode after location is revoked', () => {
+    const revoked = run([{ type: 'locationOff' }], prompted);
+    expect(revoked.prompt).toBe(false);
+    expect(run(stopped(11_000, 40_000), revoked).prompt).toBe(false);
+  });
+
+  it('forgets a stop in progress when location is revoked', () => {
+    const revoked = run([...stopped(0, 9000), { type: 'locationOff' }], red);
+    expect(run([speed(10_000)], revoked).prompt).toBe(false);
+    expect(run(stopped(10_000, 20_000), revoked).prompt).toBe(true);
   });
 
   it('keeps the same episode across a data gap', () => {

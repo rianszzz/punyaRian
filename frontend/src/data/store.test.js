@@ -100,14 +100,37 @@ describe('when storage fails', () => {
     expect((await createStore().getShift('a')).endedAt).toBe(9);
   });
 
+  it('keeps the data when the commit itself fails', async () => {
+    const store = createStore();
+    const original = IDBObjectStore.prototype.put;
+    const aborting = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (...args) {
+      const request = original.apply(this, args);
+      if (this.name === 'minutes') this.transaction.abort(); // the put was accepted, then the transaction fails
+      return request;
+    });
+
+    expect(await store.saveShift(shift('a'), minute(1))).toBe(false);
+    expect(store.unsaved()).toBe(true);
+
+    aborting.mockRestore();
+    expect(await store.flush()).toBe(true);
+    expect(await createStore().getMinutes('a')).toHaveLength(1);
+  });
+
   it('reports unsaved only between operations, to its subscribers', async () => {
     const store = createStore();
     const seen = [];
     store.subscribe(() => seen.push(store.unsaved()));
 
-    const saving = store.saveShift(shift('a'), minute(1));
-    expect(store.unsaved()).toBe(false); // a write in progress is not a failure
-    await saving;
+    const during = [];
+    const original = IDBObjectStore.prototype.put;
+    const watched = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (...args) {
+      during.push(store.unsaved());
+      return original.apply(this, args);
+    });
+    await store.saveShift(shift('a'), minute(1));
+    watched.mockRestore();
+    expect(during).toEqual([false, false]); // a write in progress is not a failure
     expect(seen).toEqual([]);
 
     const broken = breakMinuteWrites();

@@ -8,8 +8,7 @@ import { useRecorder } from '../ui/useRecorder';
 import { Dock } from './Dock';
 import { Drawer } from './Drawer';
 
-// A shift keeps running on every screen, so these live here. A component of its own:
-// the snapshot changes every second and the screens need not re-render with it.
+// A component of its own: the snapshot changes every second and the screens need not re-render with it.
 function ShiftGuards() {
   const { snapshot } = useRecorder();
   useWakeLock(snapshot.status === 'running');

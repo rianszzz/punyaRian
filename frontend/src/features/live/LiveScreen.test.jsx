@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useParams } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakes } from '../../test/fakes';
+import { breakWrites, createFakes } from '../../test/fakes';
 import { LiveScreen } from './LiveScreen';
 
 const data = vi.hoisted(() => ({ current: null }));
@@ -62,13 +62,13 @@ describe('Pantau', () => {
     fakes.readings(61, raw);
     expect(screen.getByText(value)).toBeTruthy();
     expect(screen.getByText(word)).toBeTruthy(); // never colour alone
-    expect(document.querySelector('.hero-pill svg')).toBeTruthy();
+    expect(screen.getByRole('img', { name: new RegExp(`^${word}$`, 'i'), hidden: true })).toBeTruthy(); // shape
     expect(heroTitle()).toBe(title);
     expect(screen.getByText(action)).toBeTruthy();
     expect(screen.getByText('PM10: 48 µg/m³')).toBeTruthy();
     expect(screen.getByRole('img', { name: `PM2.5 per menit, dari ${value} ke ${value} µg/m³` })).toBeTruthy();
     expect(screen.getByText('00:01')).toBeTruthy();
-    expect(document.body.textContent).not.toMatch(/\baman\b(?<!berhenti aman)/);
+    expect(document.body.textContent.replaceAll(/berhenti aman/gi, '')).not.toMatch(/aman/i);
   });
 
   it('opens the summary of the shift it ends', async () => {
@@ -88,13 +88,22 @@ describe('Pantau', () => {
     expect(heroTitle()).toBe('Belum ada shift aktif');
   });
 
-  it('reports a failed save and retries', async () => {
-    vi.spyOn(fakes.store, 'unsaved').mockReturnValue(true);
-    const flush = vi.spyOn(fakes.store, 'flush').mockResolvedValue(false);
+  it('reports a failed save, and drops the notice once a retry succeeds', async () => {
     renderLive();
     await act(() => fakes.recorder.ready);
-    expect(screen.getByRole('alert').textContent).toContain('Belum tersimpan di HP');
-    fireEvent.click(screen.getByRole('button', { name: 'Coba simpan lagi' }));
-    expect(flush).toHaveBeenCalled();
+    const broken = breakWrites('shifts');
+    await startShift();
+    expect((await screen.findByRole('alert')).textContent).toContain('Belum tersimpan di HP');
+    const retry = screen.getByRole('button', { name: 'Coba simpan lagi' });
+
+    await act(async () => {
+      fireEvent.click(retry);
+      await fakes.store.listShifts(); // wait for queued writes
+    });
+    expect(screen.getByRole('alert')).toBeTruthy();
+
+    broken.mockRestore();
+    fireEvent.click(retry);
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 });

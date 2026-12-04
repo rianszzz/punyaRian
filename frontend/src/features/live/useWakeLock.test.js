@@ -43,11 +43,25 @@ describe('useWakeLock', () => {
     expect(spy).toHaveBeenCalledTimes(2);
   });
 
-  it('is silent when unsupported or refused', async () => {
-    expect(() => renderHook(() => useWakeLock(true))).not.toThrow();
-    const { spy } = fakeWakeLock(async () => Promise.reject(new Error('NotAllowedError')));
-    renderHook(() => useWakeLock(true));
+  it('stays quiet where the browser has no wake lock', async () => {
+    const hook = renderHook(() => useWakeLock(true));
+    await becomeVisible();
+    // A throw here, or an unhandled rejection anywhere, fails the run.
+    hook.unmount();
+  });
+
+  it('asks again after being refused, and then holds the lock', async () => {
+    const sentinel = { released: false, release: vi.fn(async () => {}) };
+    let refuse = true;
+    fakeWakeLock(async () => {
+      if (refuse) throw new Error('NotAllowedError');
+      return sentinel;
+    });
+    const hook = renderHook(() => useWakeLock(true));
     await act(async () => {});
-    expect(spy).toHaveBeenCalled(); // an unhandled rejection would fail the run
+    refuse = false;
+    await becomeVisible();
+    hook.unmount();
+    expect(sentinel.release).toHaveBeenCalledOnce();
   });
 });

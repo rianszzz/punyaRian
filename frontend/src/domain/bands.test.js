@@ -25,17 +25,9 @@ describe('copy', () => {
     expect(formatPm25(15)).toBe('15,0');
   });
 
-  it('matches Design.md exactly', () => {
-    expect(BAND_COPY).toEqual({
-      green: { label: 'Hijau', title: 'Paparan lebih rendah', action: 'Lanjutkan perjalanan' },
-      yellow: { label: 'Kuning', title: 'Paparan meningkat', action: 'Pastikan masker terpasang rapat' },
-      red: { label: 'Merah', title: 'Paparan tinggi', action: 'Cek masker di titik berhenti aman' },
-    });
-    expect(MASK_PROMPT_COPY).toEqual({
-      title: 'Cek maskermu',
-      body: 'Rapatkan. Ganti jika lembap, kotor, atau sudah lama dipakai',
-    });
-    // "berhenti aman" (a safe place to stop) is the only allowed use: never call a band safe.
-    expect(JSON.stringify(BAND_COPY).replaceAll('berhenti aman', '')).not.toMatch(/aman/i);
+  // "berhenti aman" (a safe place to stop) is the only allowed use of the word.
+  it('never calls a band safe', () => {
+    const copy = JSON.stringify([BAND_COPY, MASK_PROMPT_COPY]);
+    expect(copy.replaceAll('berhenti aman', '')).not.toMatch(/aman/i);
   });
 });

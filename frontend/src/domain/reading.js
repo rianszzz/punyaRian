@@ -7,7 +7,7 @@
 // The record format carries no checksum: the device drops bad sensor frames itself.
 const LIMITS = { pm25: [0, 1000], pm10: [0, 1000], temp: [-40, 85], rh: [0, 100] };
 
-/** Accepts a record object or its JSON text. Returns null for anything invalid. @returns {Reading | null} */
+/** @returns {Reading | null} */
 export function parseRecord(input, t) {
   let record = input;
   if (typeof input === 'string') {

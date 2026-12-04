@@ -23,7 +23,7 @@ function subscribeOnline(onChange) {
 function MapArea({ lat, lon }) {
   const key = import.meta.env.VITE_GOOGLE_MAPS_EMBED_KEY ?? '';
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine);
-  const [granted, setGranted] = useState(); // undefined: still reading
+  const [granted, setGranted] = useState();
   const [problem, setProblem] = useState('');
 
   useEffect(() => {

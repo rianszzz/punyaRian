@@ -1,6 +1,5 @@
 import { CommunityIcon, HistoryIcon, RadarIcon, SettingsIcon } from '../ui/icons';
 
-// Shared by the dock and the side menu.
 export const NAV = [
   { to: '/', label: 'Pantau', Icon: RadarIcon },
   { to: '/riwayat', label: 'Riwayat', Icon: HistoryIcon },
@@ -8,6 +7,6 @@ export const NAV = [
   { to: '/pengaturan', label: 'Pengaturan', Icon: SettingsIcon },
 ];
 
-/** The side menu, which for a coordinator also has "Koordinator" (Design.md). */
+/** Design.md: "Koordinator" is in the side menu only, not in the dock. */
 export const menuItems = (coordinator) =>
   coordinator ? NAV.toSpliced(3, 0, { to: '/koordinator', label: 'Koordinator', Icon: CommunityIcon }) : NAV;

@@ -45,8 +45,6 @@
   color: var(--ink);
 }
 
-/* ---------- hero ---------- */
-
 .hero {
   position: relative;
   isolation: isolate;
@@ -55,7 +53,6 @@
   border-radius: var(--r-card);
 }
 
-/* Two soft depth circles behind the content. */
 .hero::before,
 .hero::after {
   content: '';
@@ -202,8 +199,6 @@
   line-height: 1.3;
 }
 
-/* ---------- bento ---------- */
-
 .bento {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -285,8 +280,6 @@
     height: 30px;
   }
 }
-
-/* ---------- info and trend strips ---------- */
 
 .info-card,
 .trend {

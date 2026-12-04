@@ -96,7 +96,6 @@
   background: var(--surface);
 }
 
-/* Izin dan privasi: rows separated by hairlines. */
 .settings-card.settings-privacy {
   padding-block: 4px;
 }
@@ -177,7 +176,7 @@ summary.settings-row {
   font-weight: 700;
 }
 
-/* Native checkbox drawn as a switch; the whole row (a label) is the touch target. */
+/* The whole row (a label) is the switch's touch target. */
 .switch {
   appearance: none;
   position: relative;
@@ -255,7 +254,6 @@ summary.settings-row {
   font-weight: 700;
 }
 
-/* Signed in (design 11): email, withdraw, delete. */
 .settings-user {
   display: flex;
   flex-wrap: wrap;

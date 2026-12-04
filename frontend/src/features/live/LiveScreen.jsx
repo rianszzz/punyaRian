@@ -19,7 +19,6 @@ const LOCATION = {
 
 const SHIFT_NOTE = { green: 'Log 1 mnt aktif', yellow: 'Siaga masker', red: 'Berhenti → cek' };
 
-/** hh:mm */
 function formatDuration(ms) {
   const minutes = Math.max(0, Math.floor(ms / MINUTE_MS));
   return [Math.floor(minutes / 60), minutes % 60].map((part) => String(part).padStart(2, '0')).join(':');

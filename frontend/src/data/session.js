@@ -8,7 +8,7 @@ import { ApiError, getMe } from './api';
 
 /** @type {Session} */
 let current = { status: 'loading' };
-let generation = 0; // an older answer never overwrites a newer state
+let generation = 0;
 const listeners = new Set();
 
 function set(next) {
@@ -38,12 +38,10 @@ export const session = {
       }
     }
   },
-  /** Signed out or account deleted. */
   end() {
     generation++;
     set({ status: 'out' });
   },
-  /** For a failed action: a 401 means the session is gone. */
   check(error) {
     if (error instanceof ApiError && error.status === 401) {
       generation++;

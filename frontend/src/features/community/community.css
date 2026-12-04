@@ -128,8 +128,6 @@
   opacity: 0.6;
 }
 
-/* ---------- forms ---------- */
-
 .cm-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -190,8 +188,6 @@
   font-weight: 800;
   letter-spacing: 0.08em;
 }
-
-/* ---------- share ---------- */
 
 .cm-rows {
   width: 100%;
@@ -280,8 +276,6 @@
   margin: 0;
   accent-color: var(--focus);
 }
-
-/* ---------- coordinator ---------- */
 
 .cm-banner {
   display: flex;

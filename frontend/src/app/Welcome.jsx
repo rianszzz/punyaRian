@@ -4,7 +4,7 @@ import { useTheme } from '../ui/theme';
 
 const DURATION_MS = 2400;
 
-/** Splash: left-to-right wipe (app.css), continues by itself, tap to skip. */
+/** The splash's left-to-right wipe is in app.css. */
 export function Welcome({ onDone }) {
   const [theme] = useTheme();
 

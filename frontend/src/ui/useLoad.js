@@ -1,13 +1,9 @@
 import { useEffect, useState } from 'react';
 
-/**
- * `load()` for `key`, run again when `again` changes or on retry(). A late answer is ignored, and while
- * the same key reloads, what it already has stays. `error` is what load rejected with.
- */
 export function useLoad(key, load, again) {
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState({ key });
-  if (state.key !== key) setState({ key }); // never an old answer when a key comes back
+  if (state.key !== key) setState({ key });
 
   useEffect(() => {
     let current = true;

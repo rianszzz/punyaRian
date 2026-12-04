@@ -32,8 +32,6 @@
   font-size: 13px;
 }
 
-/* ---------- band bar ---------- */
-
 .sh-bar {
   display: flex;
   gap: 3px;
@@ -74,11 +72,9 @@
   fill: light-dark(var(--band), var(--on-band));
 }
 
-/* ---------- history ---------- */
-
 .sh-week {
   display: flex;
-  flex-wrap: wrap; /* the bar drops below on narrow phones */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -274,8 +270,6 @@
   font-size: 13px;
   font-weight: 700;
 }
-
-/* ---------- summary cards ---------- */
 
 .sh-card {
   display: grid;
