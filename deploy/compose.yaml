@@ -1,0 +1,75 @@
+name: breathsafe
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  web:
+    <<: *hardening
+    build:
+      context: ../frontend
+      additional_contexts:
+        nginxconf: ./nginx
+      args:
+        VITE_GOOGLE_MAPS_EMBED_KEY: ${VITE_GOOGLE_MAPS_EMBED_KEY:-}
+    image: breathsafe-web
+    ports:
+      - "127.0.0.1:8080:8080"
+    tmpfs: [/tmp]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  api:
+    <<: *hardening
+    build:
+      context: ../backend
+    image: breathsafe-api
+    init: true
+    env_file: ../backend/.env
+    environment:
+      PORT: "3000" # nginx and the healthcheck expect this
+    tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  cloudflared:
+    <<: *hardening
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    command: tunnel --no-autoupdate --metrics localhost:2000 run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "localhost:2000", "ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      default:
+        ipv4_address: 172.30.57.10 # must match set_real_ip_from in nginx/default.conf
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.57.0/24
+          ip_range: 172.30.57.128/25 # dynamic addresses stay clear of the fixed one
+          gateway: 172.30.57.1
