@@ -2,13 +2,13 @@ import { createHmac } from 'node:crypto';
 import { memoryAdapter } from 'better-auth/adapters/memory';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
-import { createAuth, redact } from '../src/auth.js';
+import { createAuth } from '../src/auth.js';
 import { envSchema, parseEnv } from '../src/env.js';
 import { validEnv } from './fixtures.js';
 
 const env = parseEnv(envSchema, validEnv);
 const expiresAt = new Date(Date.now() + 86_400_000);
-// Queries find nothing here; the SQL itself is tested in community.test.ts.
+// Queries find nothing here; the SQL itself is tested in community.test.js.
 const query = async () => [];
 const noDb = { query, transaction: (work) => work(query) };
 const signedCookie = () => {
@@ -16,7 +16,7 @@ const signedCookie = () => {
   return `better-auth.session_token=${encodeURIComponent(`session-token.${signature}`)}`;
 };
 
-function setup(pingDb = async () => {}) {
+function setup(appEnv = env, appDb = noDb) {
   // In-memory stand-in for Postgres: no database or Google account needed.
   const db = {
     user: [
@@ -35,19 +35,26 @@ function setup(pingDb = async () => {}) {
     account: [],
     verification: [],
   };
-  const auth = createAuth(env, memoryAdapter(db));
-  return { auth, db, app: createApp({ auth, pingDb, db: noDb, env }) };
+  const auth = createAuth(appEnv, memoryAdapter(db));
+  return { auth, db, app: createApp({ auth, db: appDb, env: appEnv }) };
 }
+
+const signIn = (app, headers, origin = env.APP_URL) =>
+  app.request('/api/auth/sign-in/social', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin, ...headers },
+    body: JSON.stringify({ provider: 'google', callbackURL: '/' }),
+  });
 
 afterEach(() => vi.restoreAllMocks());
 
 describe('health', () => {
   it('GET /api/health does not touch the database', async () => {
-    const pingDb = vi.fn();
-    const res = await setup(pingDb).app.request('/api/health');
+    const query = vi.fn();
+    const res = await setup(env, { query }).app.request('/api/health');
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: 'ok' });
-    expect(pingDb).not.toHaveBeenCalled();
+    expect(query).not.toHaveBeenCalled();
   });
 
   it('GET /api/health/ready is 200 when the query works', async () => {
@@ -57,9 +64,10 @@ describe('health', () => {
 
   it('GET /api/health/ready is 503 when the query fails, without logging the message', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const res = await setup(async () => {
+    const query = async () => {
       throw new Error('rider@example.com');
-    }).app.request('/api/health/ready');
+    };
+    const res = await setup(env, { query }).app.request('/api/health/ready');
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ status: 'unavailable' });
     expect(log.mock.calls.flat().join(' ')).not.toContain('rider@example.com');
@@ -92,6 +100,20 @@ describe('/api/me', () => {
     });
   });
 
+  it('forwards the refreshed session cookie', async () => {
+    // The session is older than better-auth's updateAge, so reading it extends it.
+    const res = await setup().app.request('/api/me', { headers: { cookie: signedCookie() } });
+    expect(res.headers.get('set-cookie')).toMatch(/better-auth\.session_token=session-token[^,]*Max-Age=[1-9]/i);
+  });
+
+  it('forwards the cookie removal for an expired session', async () => {
+    const { app, db } = setup();
+    db.session[0].expiresAt = new Date(Date.now() - 1000);
+    const res = await app.request('/api/me', { headers: { cookie: signedCookie() } });
+    expect(res.status).toBe(401);
+    expect(res.headers.get('set-cookie')).toMatch(/better-auth\.session_token=;[^,]*Max-Age=0/i);
+  });
+
   it('DELETE ends the real better-auth session and expires its cookie', async () => {
     const { app, db } = setup();
     const res = await app.request('/api/me', {
@@ -122,13 +144,54 @@ describe('/api/auth', () => {
     expect(res.headers.get('set-cookie')).toMatch(/SameSite=Lax/i);
   });
 
-  it.each(['get-access-token', 'refresh-token', 'account-info', 'list-sessions'])(
-    'does not expose /%s',
-    async (path) => {
-      const res = await setup().app.request(`/api/auth/${path}`, { method: 'POST' });
-      expect(res.status).toBe(404);
-    },
-  );
+  // Each with the method the endpoint answers to, or the 404 would prove nothing.
+  it.each([
+    ['POST', 'get-access-token'],
+    ['POST', 'refresh-token'],
+    ['GET', 'account-info'],
+    ['GET', 'list-sessions'],
+  ])('does not expose %s /%s', async (method, path) => {
+    const res = await setup().app.request(`/api/auth/${path}`, {
+      method,
+      headers: { cookie: signedCookie(), origin: env.APP_URL, 'content-type': 'application/json' },
+      ...(method === 'POST' && { body: JSON.stringify({ providerId: 'google' }) }),
+    });
+    expect(res.status).toBe(404);
+  });
+
+  it('rate limits per client address, taken from x-real-ip only', async () => {
+    const { app } = setup();
+    let status;
+    // x-forwarded-for is client input: varying it must not open a new bucket.
+    for (let i = 0; i < 101 && status !== 429; i++) {
+      status = (await signIn(app, { 'x-real-ip': '198.51.100.1', 'x-forwarded-for': `192.0.2.${i}` })).status;
+    }
+    expect(status).toBe(429);
+    expect((await signIn(app, { 'x-real-ip': '198.51.100.2' })).status).toBe(200);
+  });
+
+  it('sets Secure cookies when APP_URL is https', async () => {
+    const https = parseEnv(envSchema, { ...validEnv, APP_URL: 'https://breathsafe.web.id' });
+    const res = await signIn(setup(https).app, { 'x-real-ip': '198.51.100.3' }, https.APP_URL);
+    expect(res.status).toBe(200);
+    const cookies = res.headers.getSetCookie();
+    expect(cookies.length).toBeGreaterThan(0);
+    for (const cookie of cookies) expect(cookie).toMatch(/^__Secure-.*;\s*Secure/i);
+  });
+
+  it('redacts what better-auth logs', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { logger } = await setup().auth.$context;
+    const failure = new Error('token=hunter2');
+    const message = 'Callback failed for rider@example.com at /cb?code=oauth-code&state=oauth-state\nsecond-line';
+    logger.warn(message, failure, { email: 'a@b.test' });
+    logger.error(new Error('rider@example.com'));
+    const logged = [...warn.mock.calls, ...error.mock.calls].flat().map(String).join('\n');
+    expect(logged).toContain('[email]');
+    const secrets = ['rider@example.com', 'oauth-code', 'oauth-state', 'second-line', 'hunter2', 'a@b.test', '[object'];
+    for (const secret of secrets) expect(logged).not.toContain(secret);
+  });
 });
 
 describe('errors', () => {
@@ -136,6 +199,13 @@ describe('errors', () => {
     const res = await setup().app.request('/api/nope');
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: { code: 'not_found', message: 'Not found' } });
+  });
+
+  it('accepts a body of exactly 64 KB', async () => {
+    const body = 'x'.repeat(64 * 1024);
+    for (const headers of [{}, { 'content-length': String(body.length) }]) {
+      expect((await setup().app.request('/nope', { method: 'POST', body, headers })).status).toBe(404);
+    }
   });
 
   it('rejects bodies over 64 KB, with and without Content-Length', async () => {
@@ -160,9 +230,4 @@ describe('errors', () => {
     for (const private_ of ['rider@example.com', 'abc', '106.81', 'oauth-code']) expect(logged).not.toContain(private_);
   });
 
-  it('redacts emails and query strings from auth log messages', () => {
-    expect(redact('Failed for rider@example.com at https://x.test/cb?code=abc&state=def\nmore')).toBe(
-      'Failed for [email] at https://x.test/cb?[redacted]',
-    );
-  });
 });

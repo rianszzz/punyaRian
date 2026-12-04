@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
 
-import { listForUser } from '../services/basecamps.js';
-import { deleteAccount } from '../services/contributions.js';
-import { rateLimit, requireSession } from './guards.js';
+import { listForUser } from './basecamps.js';
+import { deleteAccount } from './contributions.js';
+import { forwardCookies, rateLimit, requireSession } from './guards.js';
 
 export function meRoutes(auth, db, contribSecret) {
   return new Hono()
@@ -15,7 +15,7 @@ export function meRoutes(auth, db, contribSecret) {
       const deletedContributions = await deleteAccount(db, contribSecret, c.var.user.id);
       // The session row is already gone (cascade); this expires the cookies in the browser.
       const { headers } = await auth.api.signOut({ headers: c.req.raw.headers, returnHeaders: true });
-      for (const cookie of headers.getSetCookie()) c.header('set-cookie', cookie, { append: true });
+      forwardCookies(c, headers);
       return c.json({ deletedContributions });
     });
 }

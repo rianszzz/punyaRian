@@ -1,7 +1,7 @@
 import { createMiddleware } from 'hono/factory';
 import { validator } from 'hono/validator';
 
-import { errorBody } from '../errors.js';
+import { errorBody } from './errors.js';
 
 /**
  * CSRF protection for our own routes (better-auth only checks its own). Anything that can change
@@ -20,6 +20,10 @@ export const csrf = (origins) =>
     return next();
   });
 
+export function forwardCookies(c, headers) {
+  for (const cookie of headers.getSetCookie()) c.header('set-cookie', cookie, { append: true });
+}
+
 export const requireSession = (auth) =>
   createMiddleware(async (c, next) => {
     const { headers, response: session } = await auth.api.getSession({
@@ -27,7 +31,7 @@ export const requireSession = (auth) =>
       returnHeaders: true,
     });
     // Forward cookie refresh/removal, otherwise the browser cookie expires despite activity.
-    for (const cookie of headers.getSetCookie()) c.header('set-cookie', cookie, { append: true });
+    forwardCookies(c, headers);
     if (!session) return c.json(errorBody('unauthorized', 'Login required'), 401);
     c.set('user', session.user);
     return next();
@@ -61,6 +65,6 @@ export const jsonBody = (schema) =>
   validator('json', (value, c) => {
     const result = schema.safeParse(value);
     if (result.success) return result.data;
-    const field = result.error.issues[0]?.path.join('.') || 'body';
+    const field = result.error.issues[0].path.join('.') || 'body';
     return c.json(errorBody('invalid_request', `Invalid request: ${field}`), 400);
   });

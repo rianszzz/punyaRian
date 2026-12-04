@@ -1,20 +1,21 @@
-// The real migrations and the real SQL on an in-process Postgres (PGlite, dev only). Only the
-// session lookup is faked: "x-user: u1" means signed in as u1.
-import { readFileSync } from 'node:fs';
-import { PGlite } from '@electric-sql/pglite';
+// The real migrations, SQL and transaction code on an in-process Postgres. Only the session
+// lookup is faked: "x-user: u1" means signed in as u1.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
-
 import { envSchema, parseEnv } from '../src/env.js';
-import { newInviteCode } from '../src/services/basecamps.js';
-import { contributorTag } from '../src/services/contributions.js';
-import { wibDay } from '../src/services/days.js';
+import { newInviteCode } from '../src/basecamps.js';
+import { contributorTag } from '../src/contributions.js';
+import { wibDay } from '../src/days.js';
+import { rateLimit } from '../src/guards.js';
+import { testDatabase } from './db.js';
 import { validEnv } from './fixtures.js';
 
 const env = parseEnv(envSchema, validEnv);
-const pg = new PGlite();
-const on = (target) => async (sql, params) => (await target.query(sql, params)).rows;
-const db = { query: on(pg), transaction: (work) => pg.transaction((tx) => work(on(tx))) };
+// A fixed clock (12:00 WIB), so no test can straddle WIB midnight.
+const NOW = new Date('2026-12-04T05:00:00Z');
+let pg;
+let db;
+let connections;
 
 const auth = {
   api: {
@@ -28,26 +29,33 @@ const auth = {
 
 let app;
 
+const addUser = (id) =>
+  db.query('insert into "user" (id, name, email, "emailVerified") values ($1, $1, $2, true) on conflict do nothing', [
+    id,
+    `${id}@example.com`,
+  ]);
+
 beforeAll(async () => {
-  for (const name of ['001_auth.sql', '002_community.sql']) {
-    await pg.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
-  }
+  ({ pg, db, connections } = await testDatabase(env.DATABASE_URL));
 }, 60_000);
 afterAll(() => pg.close());
 
 beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
   await pg.exec('truncate "user" cascade');
-  for (const id of ['coord', 'u1', 'u2', 'u3', 'outsider']) {
-    await db.query('insert into "user" (id, name, email, "emailVerified") values ($1, $1, $2, true)', [
-      id,
-      `${id}@example.com`,
-    ]);
-  }
-  app = createApp({ auth, db, env, pingDb: async () => {} }); // fresh rate limit windows
+  for (const id of ['coord', 'u1', 'u2', 'u3', 'outsider']) await addUser(id);
+  connections.length = 0;
+  app = createApp({ auth, db, env }); // fresh rate limit windows
 });
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  // A client must never go back to the pool inside a transaction.
+  for (const statements of connections) {
+    expect(statements.at(-1)).toBe('release');
+    expect(statements.at(-2)).toMatch(/^(commit|rollback)$/i);
+  }
 });
 
 async function call(method, path, { user, body, headers } = {}) {
@@ -190,7 +198,6 @@ describe('authorisation', () => {
 
 describe('contribution validation', () => {
   it('uses the WIB calendar date: today to 30 days back', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-04T17:30:00Z')); // 00:30 on 5 December in WIB
     expect(wibDay()).toBe('2026-12-05');
     const { id } = await team();
@@ -265,6 +272,33 @@ describe('storage', () => {
       'red',
       'yellow',
     ]);
+  });
+});
+
+describe('contributor tag', () => {
+  // Stored rows can only be withdrawn while this exact value keeps coming out.
+  it('is HMAC-SHA256(secret, "userId:day")', () => {
+    expect(contributorTag('b'.repeat(32), 'u1', '2026-12-04')).toBe(
+      '65775fea31193d4c32ac6bafb0cce27343cd058430c177c53bc82f09c5cd9db8',
+    );
+  });
+});
+
+describe('transactions', () => {
+  // PGlite has one session, so two requests cannot be raced here: check the locks that are taken.
+  it.each([
+    ['an upload', 'share', (id) => share('u1', id)],
+    ['a withdrawal', 'update', () => call('DELETE', '/api/contributions', { user: 'u1' })],
+    ['an account deletion', 'update', () => call('DELETE', '/api/me', { user: 'u1' })],
+  ])('%s is one transaction that first locks the user row for %s', async (_, mode, action) => {
+    const { id } = await team();
+    connections.length = 0;
+    expect((await action(id)).status).toBe(200);
+    expect(connections).toHaveLength(1);
+    const [begin, lock] = connections[0];
+    expect(begin).toBe('begin');
+    expect(lock).toMatch(new RegExp(`from "user"[^]*\\bfor ${mode}\\b`));
+    expect(connections[0].at(-2)).toBe('commit');
   });
 });
 
@@ -353,6 +387,13 @@ describe('withdrawal and account deletion', () => {
     expect([await count('basecamp'), await count('membership'), await count('contribution')]).toEqual([0, 0, 0]);
   });
 
+  it('deletes contributions before the user, so the cascade cannot swallow the count', async () => {
+    const { id, inviteCode } = await create();
+    await join('coord', inviteCode);
+    await share('coord', id);
+    expect((await call('DELETE', '/api/me', { user: 'coord' })).json).toEqual({ deletedContributions: 1 });
+  });
+
   it('removes nothing if deleting the user fails', async () => {
     await seeded();
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -369,25 +410,56 @@ describe('withdrawal and account deletion', () => {
 
 describe('abuse and logging', () => {
   it.each([
-    ['POST', '/api/basecamps', { name: 'x' }, 5],
-    ['POST', '/api/basecamps/join', { inviteCode: 'AAAAAAAAAA' }, 10],
-    ['POST', '/api/contributions', {}, 30],
-    ['DELETE', '/api/contributions', undefined, 10],
-  ])('rate limits %s %s per user', async (method, path, body, max) => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    for (let i = 0; i < max; i++) expect((await call(method, path, { user: 'u1', body })).status).not.toBe(429);
-    const limited = await call(method, path, { user: 'u1', body });
+    ['POST', '/api/basecamps', { name: 'x' }, 5, 60],
+    ['POST', '/api/basecamps/join', { inviteCode: 'AAAAAAAAAA' }, 10, 15],
+    ['POST', '/api/contributions', {}, 30, 10],
+    ['DELETE', '/api/contributions', undefined, 10, 10],
+    ['DELETE', '/api/me', undefined, 5, 10],
+  ])('rate limits %s %s per user', async (method, path, body, max, minutes) => {
+    const hit = async (user = 'u1') => {
+      await addUser(user); // DELETE /api/me removes it
+      return call(method, path, { user, body });
+    };
+    for (let i = 0; i < max; i++) expect((await hit()).status).not.toBe(429);
+    const limited = await hit();
     expect(limited).toMatchObject({ status: 429, json: { error: { code: 'rate_limited' } } });
-    expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
-    expect((await call(method, path, { user: 'u2', body })).status).not.toBe(429);
-    vi.setSystemTime(Date.now() + 61 * 60_000);
-    expect((await call(method, path, { user: 'u1', body })).status).not.toBe(429);
+    expect(limited.headers.get('retry-after')).toBe(String(minutes * 60));
+    expect((await hit('u2')).status).not.toBe(429);
+    vi.setSystemTime(NOW.getTime() + minutes * 60_000 - 1);
+    expect((await hit()).status).toBe(429);
+    vi.setSystemTime(NOW.getTime() + minutes * 60_000);
+    expect((await hit()).status).not.toBe(429);
+  });
+
+  it('drops only expired rate limit windows once 10 000 users have one', async () => {
+    const limiter = rateLimit(1, 1);
+    const allowed = async (id) => {
+      let passed = false;
+      const c = { var: { user: { id } }, header: () => {}, json: () => {} };
+      await limiter(c, async () => (passed = true));
+      return passed;
+    };
+    for (let i = 0; i < 9_999; i++) await allowed(`old-${i}`);
+    vi.setSystemTime(NOW.getTime() + 30_000);
+    await allowed('live');
+    vi.setSystemTime(NOW.getTime() + 70_000);
+    // Memory is not visible through the API, so watch the deletes.
+    const deletes = vi.spyOn(Map.prototype, 'delete');
+    await allowed('new');
+    expect(deletes.mock.calls.filter(([key]) => String(key).startsWith('old-'))).toHaveLength(9_999);
+    expect(await allowed('live')).toBe(false);
   });
 
   it('logs no ids, codes or coordinates when a query fails', async () => {
     const { id } = await team();
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.spyOn(pg, 'transaction').mockRejectedValue(new Error('Key (user_id)=(u1) -6.37,106.83 u1@example.com'));
+    const query = pg.query.bind(pg);
+    vi.spyOn(pg, 'query').mockImplementation(async (sql, params) => {
+      if (sql.includes('insert into contribution')) {
+        throw new Error('Key (user_id)=(u1) -6.37,106.83 u1@example.com');
+      }
+      return query(sql, params);
+    });
     expect((await share('u1', id)).status).toBe(500);
     const logged = log.mock.calls.flat().join('\n');
     expect(logged).toContain('/api/contributions');

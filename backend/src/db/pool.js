@@ -35,10 +35,12 @@ export function createPool(databaseUrl) {
   return pool;
 }
 
-export const ping = (pool) => pool.query('select 1');
+/**
+ * @typedef {(sql: string, params?: unknown[]) => Promise<any[]>} Query Resolves to the rows.
+ * @typedef {{ query: Query, transaction: <T>(work: (query: Query) => Promise<T>) => Promise<T> }} Db
+ */
 
-/** The database surface the queries use, so tests can run the same SQL on an in-process Postgres. */
-
+/** @returns {Db} */
 export function pgDb(pool) {
   const on = (target) => async (sql, params) => (await target.query(sql, params)).rows;
   return {

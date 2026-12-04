@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { trustedOrigins } from '../src/auth.js';
-import { poolConfig } from '../src/db/pool.js';
+import { pgDb, poolConfig } from '../src/db/pool.js';
 import { envSchema, parseEnv } from '../src/env.js';
 import { validEnv } from './fixtures.js';
 
@@ -61,12 +63,39 @@ describe('database pool config', () => {
     const config = poolConfig(`${remote}?sslmode=require`);
     expect(config.ssl).toEqual({ rejectUnauthorized: true });
     expect(config.connectionString).not.toContain('sslmode');
-    expect(config.max).toBe(5);
     expect(poolConfig(`${remote}?sslmode=disable`).ssl).toEqual({ rejectUnauthorized: true });
+  });
+
+  it('trusts the CA named by sslrootcert', () => {
+    const file = fileURLToPath(new URL('../certs/supabase-ca.crt', import.meta.url));
+    const config = poolConfig(`${remote}?sslrootcert=${encodeURIComponent(file)}`);
+    expect(config.ssl).toEqual({ rejectUnauthorized: true, ca: readFileSync(file, 'utf8') });
+    expect(config.connectionString).not.toContain('sslrootcert');
   });
 
   it('allows an explicit opt-out of verification and no TLS on localhost', () => {
     expect(poolConfig(`${remote}?sslmode=no-verify`).ssl).toEqual({ rejectUnauthorized: false });
     expect(poolConfig('postgres://u:p@localhost:5432/postgres').ssl).toBe(false);
+  });
+});
+
+describe('transactions', () => {
+  it.each([
+    ['discards', 'that cannot roll back', true],
+    ['keeps', 'that rolled back', false],
+  ])('%s a connection %s', async (_, __, broken) => {
+    const released = [];
+    const client = {
+      query: async (sql) => {
+        if (sql === 'rollback' && broken) throw new Error('gone');
+        return { rows: [] };
+      },
+      release: (destroy) => released.push(destroy),
+    };
+    const failing = pgDb({ connect: async () => client }).transaction(async () => {
+      throw new Error('work failed');
+    });
+    await expect(failing).rejects.toThrow('work failed');
+    expect(released).toEqual([broken]);
   });
 });

@@ -37,7 +37,6 @@ export function parseEnv(schema, source) {
   throw new Error(`Invalid environment:\n${[...new Set(problems)].join('\n')}`);
 }
 
-/** For entry points: print the problem and stop. */
 export function loadEnv(schema) {
   try {
     return parseEnv(schema, process.env);

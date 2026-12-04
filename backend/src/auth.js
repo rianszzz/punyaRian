@@ -7,7 +7,7 @@ export function trustedOrigins(appUrl) {
 }
 
 /** First line only, with emails and URL query strings (OAuth code, state, tokens) removed. */
-export function redact(message) {
+function redact(message) {
   return (message.split('\n')[0] ?? '')
     .replace(/\?\S*/g, '?[redacted]')
     .replace(/[^\s"'():=]+@[^\s"'():]+/g, '[email]');

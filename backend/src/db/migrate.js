@@ -3,10 +3,18 @@ import { readdir, readFile } from 'node:fs/promises';
 import { envSchema, loadEnv } from '../env.js';
 import { createPool } from './pool.js';
 
-// Resolves to backend/migrations from both src/db and dist/db.
 const directory = new URL('../../migrations/', import.meta.url);
+const FILE_NAME = /^\d{3}_\w+\.sql$/;
 
-/** Runs `work` in a transaction. The lock makes concurrent migrate runs wait for each other. */
+/** Sorted. Throws on a misnamed .sql file, which would otherwise never be applied. */
+async function migrationFiles() {
+  const files = (await readdir(directory)).filter((name) => name.toLowerCase().endsWith('.sql'));
+  const misnamed = files.filter((name) => !FILE_NAME.test(name));
+  if (misnamed.length) throw new Error(`not named like 001_name.sql: ${misnamed.join(', ')}`);
+  return files.sort();
+}
+
+/** The advisory lock makes concurrent migrate runs wait for each other. */
 async function locked(client, work) {
   await client.query('begin');
   try {
@@ -19,7 +27,7 @@ async function locked(client, work) {
   }
 }
 
-async function migrate(client) {
+async function migrate(client, files) {
   await locked(client, async () => {
     await client.query('create schema if not exists breathsafe');
     await client.query(
@@ -28,7 +36,6 @@ async function migrate(client) {
     await client.query('alter table breathsafe.schema_migrations enable row level security');
   });
 
-  const files = (await readdir(directory)).filter((name) => /^\d{3}_\w+\.sql$/.test(name)).sort();
   for (const name of files) {
     const sql = await readFile(new URL(name, directory), 'utf8');
     await locked(client, async () => {
@@ -44,9 +51,10 @@ async function migrate(client) {
 const { DATABASE_URL } = loadEnv(envSchema.pick({ DATABASE_URL: true }));
 const pool = createPool(DATABASE_URL);
 try {
+  const files = await migrationFiles(); // before connecting, so a bad name changes nothing
   const client = await pool.connect();
   try {
-    await migrate(client);
+    await migrate(client, files);
   } finally {
     client.release();
   }
