@@ -61,8 +61,8 @@ T-20 dan T-21 awalnya TypeScript; sejak 4 Des 2026 JavaScript (lihat `Memory.md`
 - [ ] T-53 README: setup, login opsional, pengungkapan bantuan AI · *utama*
 - [x] T-18c Fitur rider dan komunitas di-deploy ke breathsafe.web.id; alur rider, offline, CSRF, dan redirect Google teruji (4 Des) · *utama*
 - [ ] T-54 Uji di HP Android Chrome asli · *Rian/Mirza* — wajib cek: (1) `coords.speed` dan posisi saat diam (prompt masker), (2) lokasi puncak terekam saat berhenti (posisi >15 dtk dibuang), (3) layar tetap menyala, (4) "Buka di Maps"
-- [ ] T-55 Deploy perbaikan pembaruan PWA (`skipWaiting` + `clientsClaim`): sudah di-commit, **belum di-deploy**
-- [ ] T-56 Deploy refactor (JavaScript, modul backend per fitur, lapisan frontend): **belum di-deploy**
+- [x] T-55 Deploy perbaikan pembaruan PWA (`skipWaiting` + `clientsClaim`): di-deploy 5 Des, pengunjung lama mendapat versi baru pada muat ulang kedua
+- [x] T-56 Deploy refactor (JavaScript, modul backend per fitur, lapisan frontend) dan warna sel koordinator: di-deploy 5 Des
 
 ## Fase 6 — Final Day (hanya jika lolos)
 
