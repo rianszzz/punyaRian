@@ -9,8 +9,11 @@ import { jsonBody, rateLimit, requireSession } from './guards.js';
 
 // 32 symbols without 0/O and 1/I, so `byte & 31` is unbiased: 10 symbols are 50 random bits.
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-const CODE = new RegExp(`^[${ALPHABET}]{10}$`);
-export const newInviteCode = () => Array.from(randomBytes(10), (byte) => ALPHABET[byte & 31]).join('');
+// The code length (10), code input limit (32) and name limit (60) are mirrored in
+// frontend/src/domain/community.js: change both together.
+const CODE_LENGTH = 10;
+const CODE = new RegExp(`^[${ALPHABET}]{${CODE_LENGTH}}$`);
+export const newInviteCode = () => Array.from(randomBytes(CODE_LENGTH), (byte) => ALPHABET[byte & 31]).join('');
 
 // \p{Cc}: control characters, including NUL, which Postgres cannot store.
 const create = z.strictObject({

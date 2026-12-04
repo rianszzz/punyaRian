@@ -43,7 +43,7 @@ export const session = {
     set({ status: 'out' });
   },
   check(error) {
-    if (error instanceof ApiError && error.status === 401) {
+    if (current.status !== 'out' && error instanceof ApiError && error.status === 401) {
       generation++;
       set({ status: 'out', expired: true });
     }

@@ -10,6 +10,7 @@ import { csrf } from './guards.js';
 import { healthRoutes } from './health.js';
 import { meRoutes } from './me.js';
 
+// Keep in step with client_max_body_size in deploy/nginx/default.conf.
 const MAX_BODY_BYTES = 64 * 1024;
 
 /**

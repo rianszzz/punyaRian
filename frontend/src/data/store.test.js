@@ -160,6 +160,10 @@ describe('when storage fails', () => {
     expect((await store.getConsent()).location.granted).toBe(true);
     await expect(store.deleteShift('a')).rejects.toThrow();
     await expect(store.clear()).rejects.toThrow();
+    // A failed delete keeps what was never saved, and keeps saying so.
+    expect(await store.listShifts()).toEqual([shift('a')]);
+    expect((await store.getConsent()).location.granted).toBe(true);
+    expect(store.unsaved()).toBe(true);
   });
 
   it('treats unreadable consent as not granted', async () => {

@@ -6,6 +6,7 @@ import { session } from '../../data/session';
 import { GoogleButton } from '../../ui/GoogleButton';
 import { ArrowIcon } from '../../ui/icons';
 import { useSession } from '../../ui/useSession';
+import { useUnsaved } from '../../ui/useUnsaved';
 import { useConfirmFocus } from './useConfirmFocus';
 
 function Confirm({ trigger, className, question, yes, busy, disabled, onYes }) {
@@ -43,8 +44,7 @@ function Confirm({ trigger, className, question, yes, busy, disabled, onYes }) {
 }
 
 /** What a revoked share consent came to: the server rows are gone either way. */
-const revoked = (text, saved) =>
-  saved ? { ok: true, text } : { ok: false, text: `${text} Pencabutan persetujuan belum tersimpan di HP.` };
+const revoked = (text, saved) => ({ ok: true, text, unsavedRevocation: !saved });
 
 function SignedIn({ me, onOutcome }) {
   const [busy, setBusy] = useState(null);
@@ -152,6 +152,8 @@ function SignedIn({ me, onOutcome }) {
 export function AccountCard() {
   const account = useSession();
   const [outcome, setOutcome] = useState(null);
+  const unsaved = useUnsaved();
+  const warn = outcome?.unsavedRevocation && unsaved;
 
   return (
     <section className="settings-card settings-account" aria-labelledby="account-title">
@@ -177,8 +179,8 @@ export function AccountCard() {
       )}
       {account.status === 'in' && <SignedIn me={account.me} onOutcome={setOutcome} />}
       {outcome && (
-        <p className="settings-outcome" role={outcome.ok ? 'status' : 'alert'}>
-          {outcome.text}
+        <p className="settings-outcome" role={outcome.ok && !warn ? 'status' : 'alert'}>
+          {warn ? `${outcome.text} Pencabutan persetujuan belum tersimpan di HP.` : outcome.text}
         </p>
       )}
     </section>

@@ -47,12 +47,8 @@ export function SettingsScreen() {
 
   async function withdrawMap() {
     setError('');
-    try {
-      await store.setConsent('map', false); // unsaved: the notice above says so
-      setMap(false);
-    } catch {
-      setError('Persetujuan peta gagal dicabut. Coba lagi.');
-    }
+    await store.setConsent('map', false); // unsaved: the notice above says so
+    setMap(false);
   }
 
   return (

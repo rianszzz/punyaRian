@@ -170,19 +170,17 @@ export function createStore(name = 'breathsafe') {
 
     deleteShift(id) {
       return serial(async () => {
-        pending.delete(id);
         const tx = (await db()).transaction(['shifts', 'minutes'], 'readwrite');
         await Promise.all([
           tx.objectStore('shifts').delete(id),
           tx.objectStore('minutes').delete(minutesOf(id)),
           tx.done,
         ]);
+        pending.delete(id); // only after the delete: a failed one must keep what is not saved yet
       });
     },
     clear() {
       return serial(async () => {
-        pending.clear();
-        pendingConsent = null;
         const tx = (await db()).transaction(['shifts', 'minutes', 'consent'], 'readwrite');
         await Promise.all([
           tx.objectStore('shifts').clear(),
@@ -190,6 +188,8 @@ export function createStore(name = 'breathsafe') {
           tx.objectStore('consent').clear(),
           tx.done,
         ]);
+        pending.clear();
+        pendingConsent = null;
       });
     },
 

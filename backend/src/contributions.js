@@ -6,6 +6,8 @@ import { earliestDay, wibDay } from './days.js';
 import { errorBody } from './errors.js';
 import { jsonBody, rateLimit, requireSession } from './guards.js';
 
+// MIN_CONTRIBUTORS, MAX_ITEMS and BANDS (and MAX_AGE_DAYS in days.js) are mirrored in
+// frontend/src/domain/community.js: change both together.
 export const MIN_CONTRIBUTORS = 3;
 const MAX_ITEMS = 500;
 /** Best to worst. Of two bands for the same key, the later one in this list is kept. */

@@ -182,10 +182,15 @@ describe('account', () => {
     fakeApi({ 'GET /api/me': [200, ME], 'DELETE /api/contributions': [200, { deletedContributions: 4 }] });
     await fakes.store.setConsent('share', true);
     await renderSettings();
-    breakWrites('consent');
+    const broken = breakWrites('consent');
     fireEvent.click(await screen.findByRole('button', { name: /Tarik persetujuan komunitas/ }));
     fireEvent.click(button('Ya, tarik kontribusi'));
     expect(await screen.findByText(/4 baris\. Pencabutan persetujuan belum tersimpan di HP\./)).toBeTruthy();
+    // Once the retry saves it, the warning goes; what was deleted stays reported.
+    broken.mockRestore();
+    fireEvent.click(button('Coba simpan lagi'));
+    await waitFor(() => expect(screen.queryByText(/belum tersimpan di HP/i)).toBeNull());
+    expect(screen.getByText(/4 baris\./)).toBeTruthy();
   });
 
   it('warns a coordinator before deleting the account', async () => {
