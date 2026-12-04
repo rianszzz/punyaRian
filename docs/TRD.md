@@ -38,7 +38,7 @@ flowchart LR
 | Frontend | Vite, React, TypeScript strict, React Router, `vite-plugin-pwa`, `idb`, CSS biasa dengan variabel (token `Design.md`), font Inter self-host (`@fontsource-variable/inter`) |
 | Backend | Node 22, Hono, `@hono/node-server`, `better-auth` (Google), `pg`, `zod` |
 | Database | Supabase Postgres 17 (hanya sebagai Postgres) |
-| Test | Vitest di kedua folder |
+| Test | Vitest di kedua folder; SQL backend diuji dengan `@electric-sql/pglite` (dev saja) |
 | Paket | npm, `package-lock.json` di-commit; tanpa monorepo tooling |
 
 Tidak dipakai: `supabase-js`, Supabase Auth, anon/service key, ORM, state manager global, library chart/peta, Tailwind.

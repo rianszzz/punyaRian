@@ -8,6 +8,13 @@ import { validEnv } from './fixtures.js';
 
 const env = parseEnv(envSchema, validEnv);
 const expiresAt = new Date(Date.now() + 86_400_000);
+// Queries find nothing here; the SQL itself is tested in community.test.ts.
+const query = async () => [];
+const noDb = { query, transaction: <T>(work: (q: typeof query) => Promise<T>) => work(query) };
+const signedCookie = () => {
+  const signature = createHmac('sha256', env.BETTER_AUTH_SECRET).update('session-token').digest('base64');
+  return `better-auth.session_token=${encodeURIComponent(`session-token.${signature}`)}`;
+};
 
 function setup(pingDb: () => Promise<unknown> = async () => {}) {
   // In-memory stand-in for Postgres: no database or Google account needed.
@@ -18,7 +25,7 @@ function setup(pingDb: () => Promise<unknown> = async () => {}) {
     verification: [],
   };
   const auth = createAuth(env, memoryAdapter(db));
-  return { auth, app: createApp({ auth, pingDb }) };
+  return { auth, db, app: createApp({ auth, pingDb, db: noDb, env }) };
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -60,13 +67,22 @@ describe('/api/me', () => {
     expect(res.status).toBe(401);
   });
 
-  it('returns only id, name and email with a session', async () => {
-    const { app } = setup();
-    const signature = createHmac('sha256', env.BETTER_AUTH_SECRET).update('session-token').digest('base64');
-    const cookie = `better-auth.session_token=${encodeURIComponent(`session-token.${signature}`)}`;
-    const res = await app.request('/api/me', { headers: { cookie } });
+  it('returns the account and its basecamps with a session', async () => {
+    const res = await setup().app.request('/api/me', { headers: { cookie: signedCookie() } });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ id: 'u1', name: 'Rider', email: 'rider@example.com' });
+    expect(await res.json()).toEqual({ id: 'u1', name: 'Rider', email: 'rider@example.com', memberships: [], coordinated: [] });
+  });
+
+  it('DELETE ends the real better-auth session and expires its cookie', async () => {
+    const { app, db } = setup();
+    const res = await app.request('/api/me', {
+      method: 'DELETE',
+      headers: { cookie: signedCookie(), origin: env.APP_URL, 'content-type': 'application/json' },
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ deletedContributions: 0 });
+    expect(res.headers.get('set-cookie')).toMatch(/better-auth\.session_token=;[^,]*Max-Age=0/i);
+    expect(db.session).toHaveLength(0);
   });
 });
 

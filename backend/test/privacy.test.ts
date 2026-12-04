@@ -28,7 +28,15 @@ async function signIn(app: ReturnType<typeof createApp>) {
 describe('what a Google sign-in leaves in the database (TRD 8, T-41a)', () => {
   it('stores no IP address, user agent or Google token, on first and later sign-ins', async () => {
     const db: Record<string, any[]> = { user: [], session: [], account: [], verification: [] };
-    const app = createApp({ auth: createAuth(env, memoryAdapter(db)), pingDb: async () => {} });
+    const unused = async () => {
+      throw new Error('sign-in must not use the community queries');
+    };
+    const app = createApp({
+      auth: createAuth(env, memoryAdapter(db)),
+      pingDb: async () => {},
+      db: { query: unused, transaction: unused },
+      env,
+    });
     vi.stubGlobal('fetch', async (input: string | URL | Request) => {
       expect(String(input instanceof Request ? input.url : input)).toContain('oauth2.googleapis.com/token');
       return Response.json({ access_token: 'secret-access', refresh_token: 'secret-refresh', id_token: idToken, expires_in: 3600, token_type: 'Bearer' });

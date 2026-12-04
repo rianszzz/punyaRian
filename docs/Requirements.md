@@ -69,6 +69,12 @@ Keputusan implementasi (T-30..T-32):
 | F-40 | Sumber data Web Bluetooth dengan antarmuka yang sama seperti simulator |
 | F-41 | Indikator baterai (Could) |
 
+Keputusan implementasi komunitas (T-42):
+- Sel di bawah 3 kontributor **tidak dikirim sama sekali** (menampilkan "data belum cukup" per sel akan membocorkan bahwa ada 1–2 orang di sana). Di layar, "tidak ada data" dan "belum cukup" tampil sama.
+- Jendela unggah: hari ini − 30 sampai hari ini (WIB). Semua POST/DELETE `/api` wajib `Content-Type: application/json` dan Origin tepercaya.
+- Keterbatasan yang harus disebut di teks persetujuan: baris lama tidak dihapus otomatis; hapus akun koordinator menghapus basecamp beserta kontribusi anggota lain; tag pengguna sama di semua basecamp pada hari yang sama.
+- Belum ada: keluar basecamp, keluarkan anggota, ganti kode undangan.
+
 ## Non-fungsional
 
 | ID | Requirement |

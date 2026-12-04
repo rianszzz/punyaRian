@@ -44,10 +44,10 @@ Task selesai hanya jika kriteria terima lulus dan test dijalankan.
 ## Fase 4 — Akun dan komunitas
 
 - [ ] T-40 Rian membuat OAuth Client di Google Cloud Console, isi `backend/.env` · *Rian* (secret tidak dikirim lewat chat)
-- [ ] T-41 Auth better-auth + Google, cookie sesi (F-30, F-36, NF-03) · *agen BE*
+- [~] T-41 Auth better-auth + Google, cookie sesi (F-30, F-36, NF-03) · *agen BE*
 - [x] T-41a Privasi: IP, user-agent, dan token Google tidak disimpan (test `backend/test/privacy.test.ts`) · *utama*
 - [ ] T-41b Welcome tidak diputar ulang setelah redirect OAuth · *agen FE*
-- [ ] T-42 Basecamp, kontribusi, agregasi ambang 3 (F-31..F-35, NF-04) · *agen BE* · test otorisasi dan ambang
+- [x] T-42 Basecamp, kontribusi, agregasi ambang 3 (F-31..F-35, NF-04) · *agen BE* · test otorisasi dan ambang
 - [ ] T-43 Layar bagikan dan koordinator · *agen FE*
 
 ## Fase 5 — Verifikasi

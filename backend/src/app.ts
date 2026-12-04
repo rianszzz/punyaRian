@@ -2,14 +2,26 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { routePath } from 'hono/route';
-import type { Auth } from './auth.js';
+import { trustedOrigins, type Auth } from './auth.js';
+import type { Db } from './db/pool.js';
+import type { Env } from './env.js';
 import { errorBody, safeError } from './errors.js';
+import { basecampRoutes } from './routes/basecamps.js';
+import { contributionRoutes } from './routes/contributions.js';
+import { csrf } from './routes/guards.js';
 import { healthRoutes } from './routes/health.js';
 import { meRoutes } from './routes/me.js';
 
 export const MAX_BODY_BYTES = 64 * 1024;
 
-export function createApp({ auth, pingDb }: { auth: Auth; pingDb: () => Promise<unknown> }) {
+type Deps = {
+  auth: Auth;
+  pingDb: () => Promise<unknown>;
+  db: Db;
+  env: Pick<Env, 'APP_URL' | 'CONTRIB_SECRET'>;
+};
+
+export function createApp({ auth, pingDb, db, env }: Deps) {
   const app = new Hono();
 
   app.use(
@@ -19,8 +31,12 @@ export function createApp({ auth, pingDb }: { auth: Auth; pingDb: () => Promise<
     }),
   );
 
+  app.use('/api/*', csrf(trustedOrigins(env.APP_URL)));
+
   app.route('/api/health', healthRoutes(pingDb));
-  app.route('/api/me', meRoutes(auth));
+  app.route('/api/me', meRoutes(auth, db, env.CONTRIB_SECRET));
+  app.route('/api/basecamps', basecampRoutes(auth, db));
+  app.route('/api/contributions', contributionRoutes(auth, db, env.CONTRIB_SECRET));
   app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 
   app.notFound((c) => c.json(errorBody('not_found', 'Not found'), 404));

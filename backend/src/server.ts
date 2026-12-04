@@ -1,12 +1,12 @@
 import { serve } from '@hono/node-server';
 import { createApp } from './app.js';
 import { createAuth } from './auth.js';
-import { createPool, ping } from './db/pool.js';
+import { createPool, pgDb, ping } from './db/pool.js';
 import { envSchema, loadEnv } from './env.js';
 
 const env = loadEnv(envSchema);
 const pool = createPool(env.DATABASE_URL);
-const app = createApp({ auth: createAuth(env, pool), pingDb: () => ping(pool) });
+const app = createApp({ auth: createAuth(env, pool), pingDb: () => ping(pool), db: pgDb(pool), env });
 
 const server = serve({ fetch: app.fetch, port: env.PORT }, ({ port }) => {
   console.log(`API listening on port ${port}`);
