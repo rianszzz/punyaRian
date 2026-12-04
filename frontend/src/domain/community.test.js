@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { areaCell, heatmap, mainBand, shareRows, wibDay } from './community';
+import { areaCell, heatmap, shareRows, wibDay, worstReported } from './community';
 
 const NOW = Date.parse('2026-12-04T12:00:00+07:00');
 const at = (iso) => Date.parse(`${iso}+07:00`);
@@ -105,12 +105,11 @@ const cell = (hour, areaCell, bands, day = '2026-12-03') => {
 describe('coordinator heatmap', () => {
   it.each([
     [{ green: 3, yellow: 0, red: 0 }, 'green'],
-    [{ green: 2, yellow: 1, red: 0 }, 'green'],
-    [{ green: 1, yellow: 2, red: 1 }, 'yellow'],
-    [{ green: 2, yellow: 0, red: 2 }, 'red'], // a tie goes to the worse one
-    [{ green: 2, yellow: 2, red: 0 }, 'yellow'],
+    [{ green: 2, yellow: 1, red: 0 }, 'yellow'], // one is enough
+    [{ green: 5, yellow: 0, red: 1 }, 'red'],
+    [{ green: 0, yellow: 4, red: 0 }, 'yellow'],
     [{ green: 1, yellow: 1, red: 1 }, 'red'],
-  ])('%j reads %s', (bands, expected) => expect(mainBand(bands)).toBe(expected));
+  ])('%j reads %s', (bands, expected) => expect(worstReported(bands)).toBe(expected));
 
   it('lays out one day by hour and area, worst area first, with gaps left empty', () => {
     const { hours, areas } = heatmap(

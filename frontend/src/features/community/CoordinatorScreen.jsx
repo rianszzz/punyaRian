@@ -87,8 +87,8 @@ function Heatmap({ hours, areas, minimum }) {
         </li>
       </ul>
       <p className="cm-muted">
-        Huruf = band yang paling banyak dilaporkan; jika seri, yang lebih tinggi. Kosong berarti kurang dari {minimum}{' '}
-        kontributor atau tidak ada data.
+        Huruf = band terburuk yang dilaporkan di sel itu. Kosong berarti kurang dari {minimum} kontributor atau tidak ada
+        data.
       </p>
     </section>
   );

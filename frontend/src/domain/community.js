@@ -82,11 +82,11 @@ export function shareRows(minutes, now) {
 }
 
 /**
- * A tie goes to the worse band.
+ * The worst band anyone reported, so one high reading is not outvoted: this is a warning tool.
  * @param {import('./bands').BandCounts} bands
  * @returns {import('./bands').Band}
  */
-export const mainBand = (bands) => BANDS.toReversed().reduce((best, band) => (bands[band] > bands[best] ? band : best));
+export const worstReported = (bands) => BANDS.findLast((band) => bands[band] > 0) ?? 'green';
 
 /**
  * @param {Cell[]} cells
@@ -97,7 +97,7 @@ export function heatmap(cells, day) {
   for (const cell of cells) {
     if (cell.day !== day) continue;
     const hours = byArea.get(cell.areaCell) ?? new Map();
-    hours.set(cell.hour, { ...cell, band: mainBand(cell.bands) });
+    hours.set(cell.hour, { ...cell, band: worstReported(cell.bands) });
     byArea.set(cell.areaCell, hours);
   }
 
