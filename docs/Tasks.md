@@ -53,9 +53,9 @@ Task selesai hanya jika kriteria terima lulus dan test dijalankan.
 
 ## Fase 5 — Verifikasi
 
-- [ ] T-50 E2E alur shift di viewport Android; log bertahan setelah reload · *agen QA*
-- [ ] T-51 Review keamanan: scan secret di bundle dan history, authz, validasi · *agen Security*
-- [ ] T-52 Review kedua kode · *agy*
+- [~] T-50 E2E alur shift di viewport Android; log bertahan setelah reload · *agen QA*
+- [~] T-51 Review keamanan: scan secret di bundle dan history, authz, validasi · *agen Security*
+- [~] T-52 Review kedua kode · *agy* — server dan layar rider selesai (tanpa temuan); layar komunitas belum
 - [ ] T-53 README: setup, login opsional, pengungkapan bantuan AI · *utama*
 - [ ] T-54 Uji di HP Android Chrome asli · *Rian/Mirza* — wajib cek: (1) `coords.speed` dan posisi saat diam (prompt masker), (2) lokasi puncak terekam saat berhenti (posisi >15 dtk dibuang), (3) layar tetap menyala, (4) "Buka di Maps"
 
