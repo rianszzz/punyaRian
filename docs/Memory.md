@@ -44,6 +44,9 @@ Urutan baca: `Memory.md` → `Tasks.md` → `Requirements.md` → `Architecture.
 
 ## Infrastruktur (4 Des 2026)
 
+- PR tim: https://github.com/websoftindonesia/breathsafe/pull/2 (dari `rianszzz/punyaRian`). Push setelah lulus uji; deploy situs publik hanya dengan izin Rian.
+- Sebelum push: tidak boleh ada ID infrastruktur di file yang di-track (catatan lengkap di `docs/Memory.local.md`, di-ignore).
+
 - Kontrak teknis: `docs/TRD.md`. Deploy: Docker Compose (nginx + api) + Cloudflare Tunnel, domain `breathsafe.web.id` (registrar Exabytes; DNS Cloudflare dipasang Rian).
 - Supabase: proyek `breathsafe` (Singapura), dipakai sebagai Postgres saja.
 - Secret hanya di `backend/.env` dan `deploy/.env`; jangan dibaca ke chat atau dicetak.
@@ -54,5 +57,5 @@ Urutan baca: `Memory.md` → `Tasks.md` → `Requirements.md` → `Architecture.
 ## Utang yang harus dilunasi
 
 - README: isi bagian setup, jelaskan login opsional, **ungkapkan bantuan AI untuk kode dan desain** (diwajibkan deklarasi lomba).
-- Cocokkan koefisien koreksi RH dengan paper Barkjohn 2021.
-- Tentukan hosting backend.
+- Fit koreksi RH dengan data sendiri (koefisien awal sudah diverifikasi).
+- Uji di HP Android asli: posisi saat diam dan `coords.speed` menentukan apakah prompt masker muncul (T-54).

@@ -13,7 +13,14 @@ ID dirujuk oleh `Tasks.md`. **[Asumsi]** = tidak ada di proposal.
 | F-04 | Band dari rata-rata, dibulatkan 1 desimal: hijau ≤15.5, kuning 15.6–55.4, merah ≥55.5 | 15.5→hijau, 15.6→kuning, 55.4→kuning, 55.5→merah |
 | F-05 | Semua data simulasi berlabel "DATA SIMULASI" | Terlihat di setiap layar berisi data simulasi |
 
-Catatan: koefisien F-02 harus dicocokkan dengan paper aslinya sebelum rilis, dan **belum di-fit** ke data kita.
+Koefisien F-02 sudah dicocokkan dengan persamaan 10 paper Barkjohn dkk. (AMT 14, 4617, 2021). Fit-nya memakai rata-rata 24 jam sensor PurpleAir di AS, jadi pemakaian pada data 1 menit dari PMS5003 + AHT20 adalah **ekstrapolasi**, dan **belum di-fit** ke data kita.
+
+Keputusan implementasi (T-30..T-32):
+- Menit dihitung dari awal shift dan hanya disimpan jika punya ≥30 sampel; sesudah jeda data, band kembali "mengumpulkan".
+- Aplikasi ditutup di tengah shift: saat dibuka lagi shift **diakhiri** pada menit tersimpan terakhir; shift tanpa menit dihapus.
+- Berhenti aman: jeda antar-fix >5 dtk mengulang hitungan; prompt yang hilang karena rider bergerak tidak muncul lagi di episode itu.
+- Lokasi menit = fix terakhir dalam menit itu (abaikan yang lebih tua dari 15 dtk). Sel hotspot 0,0018° (±200 m), tampilkan koordinatnya **minimal 3 desimal**.
+- "Hapus semua" juga menghapus persetujuan.
 
 ### Shift
 | ID | Requirement | Kriteria terima |
