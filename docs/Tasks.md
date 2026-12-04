@@ -57,6 +57,7 @@ Task selesai hanya jika kriteria terima lulus dan test dijalankan.
 - [~] T-51 Review keamanan: scan secret di bundle dan history, authz, validasi · *agen Security*
 - [~] T-52 Review kedua kode · *agy* — server dan layar rider selesai (tanpa temuan); layar komunitas belum
 - [ ] T-53 README: setup, login opsional, pengungkapan bantuan AI · *utama*
+- [x] T-18c Fitur rider dan komunitas di-deploy ke breathsafe.web.id; alur rider, offline, CSRF, dan redirect Google teruji (4 Des) · *utama*
 - [ ] T-54 Uji di HP Android Chrome asli · *Rian/Mirza* — wajib cek: (1) `coords.speed` dan posisi saat diam (prompt masker), (2) lokasi puncak terekam saat berhenti (posisi >15 dtk dibuang), (3) layar tetap menyala, (4) "Buka di Maps"
 
 ## Fase 6 — Final Day (hanya jika lolos)
