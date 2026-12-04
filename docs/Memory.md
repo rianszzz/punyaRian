@@ -47,6 +47,7 @@ Urutan baca: `Memory.md` → `Tasks.md` → `Requirements.md` → `Architecture.
 - Kontrak teknis: `docs/TRD.md`. Deploy: Docker Compose (nginx + api) + Cloudflare Tunnel, domain `breathsafe.web.id` (registrar Exabytes; DNS Cloudflare dipasang Rian).
 - Supabase: proyek `breathsafe` (Singapura), dipakai sebagai Postgres saja.
 - Secret hanya di `backend/.env` dan `deploy/.env`; jangan dibaca ke chat atau dicetak.
+- Cloudflare: zone `breathsafe.web.id` (paket Free) dan tunnel `breathsafe`.
 - Docker: Colima (`colima start`). `~/.docker/config.json` masih `credsStore: desktop` sisa Docker Desktop; lihat `deploy/README.md`.
 - Jalankan: `docker compose -f deploy/compose.yaml up -d --build` → http://localhost:8080 (butuh `GOOGLE_CLIENT_ID/SECRET` di `backend/.env`).
 

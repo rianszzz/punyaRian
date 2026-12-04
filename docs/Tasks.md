@@ -21,7 +21,9 @@ Task selesai hanya jika kriteria terima lulus dan test dijalankan.
 - [x] T-15 `docs/TRD.md`, direview agy · *utama*
 - [x] T-16 Proyek Supabase `breathsafe` (Singapura, Data API mati), `backend/.env`, migrasi diterapkan · *utama*
 - [x] T-17 Dockerfile, nginx, compose, Cloudflare Tunnel (uji lokal lulus; tunnel belum dinyalakan) · *agen Infra*
-- [ ] T-18 Rian: tambah `breathsafe.web.id` ke Cloudflare, buat tunnel, isi `deploy/.env` · *Rian* (langkah di `deploy/README.md`)
+- [x] T-18 Cloudflare: zone (Free), tunnel `breathsafe`, route `http://web:8080`, HTTPS, TLS 1.2, cache bypass `/api/`, rate limit `/api/auth/`, `deploy/.env` · *utama*
+- [ ] T-18a Rian: ganti nameserver di Exabytes ke `chan.ns.cloudflare.com` dan `kareem.ns.cloudflare.com` · *Rian*
+- [ ] T-18b Setelah zone Active: `APP_URL=https://breathsafe.web.id`, uji HTTPS, header, cache, IP, dan redirect OAuth · *utama*
 
 - [x] T-20 Boilerplate `frontend/` (Vite, React, TS strict, Vitest, PWA) sesuai `Architecture.md` · *agen FE* · build + test lulus
 - [x] T-21 Boilerplate `backend/` (Hono, TS, Vitest, validasi env, `.env.example`) · *agen BE* · gagal start jika env kurang
