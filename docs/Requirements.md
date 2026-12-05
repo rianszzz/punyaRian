@@ -74,7 +74,7 @@ Keputusan implementasi komunitas (T-42):
 - Jendela unggah: hari ini − 30 sampai hari ini (WIB). Semua POST/DELETE `/api` wajib `Content-Type: application/json` dan Origin tepercaya.
 - Keterbatasan yang harus disebut di teks persetujuan: baris lama tidak dihapus otomatis; hapus akun koordinator menghapus basecamp beserta kontribusi anggota lain; tag pengguna sama di semua basecamp pada hari yang sama.
 - Belum ada: keluar basecamp, keluarkan anggota, ganti kode undangan.
-- Warna sel heatmap = band yang paling banyak dilaporkan (seri: yang lebih buruk). **Menunggu konfirmasi Rian** (alternatif: band terburuk).
+- Warna sel heatmap = band **terburuk** yang dilaporkan di sel itu, agar satu paparan tinggi tidak tertutup suara terbanyak (diputuskan Rian, 5 Des 2026). Jumlah per band tetap ada di teks sel.
 - Koordinator tidak otomatis menjadi anggota; ada tombol "Ikut berbagi sebagai anggota".
 
 ## Non-fungsional
@@ -87,6 +87,6 @@ Keputusan implementasi komunitas (T-42):
 | NF-04 | Semua input API divalidasi di server; cek otorisasi di server; rate limit pada endpoint tulis |
 | NF-05 | Band tidak hanya dibedakan warna: selalu ada teks dan ikon; kontras WCAG AA; target sentuh ≥48 px |
 | NF-06 | Band terbaca ≤2 detik (uji rider) |
-| NF-07 | TypeScript strict; logika domain murni dan teruji |
+| NF-07 | JavaScript dengan typedef JSDoc singkat (tanpa pengecekan tipe); logika domain murni dan teruji |
 | NF-09 | Mode terang dan gelap; default mengikuti HP, pilihan manual disimpan. Kontras WCAG AA di keduanya |
 | NF-08 | Tidak ada pelacak. Lokasi hanya sampai ke pihak ketiga (Google) atas tindakan rider: "Tampilkan peta" yang diingat (F-18) atau "Buka di Maps" (F-19) |

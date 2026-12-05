@@ -1,0 +1,175 @@
+/* Global classes that ui/ components and several features rely on. Imported before all other CSS but tokens. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.screen-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  margin-bottom: 13px;
+}
+
+.screen-header h1 {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.sim-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 7px 0 9px;
+  border: 1.4px solid var(--ink);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sim-badge::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: var(--aqua);
+}
+
+.card {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--ink-muted);
+}
+
+.button-primary,
+.button-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 20px;
+  border: 0;
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  text-align: center;
+}
+
+.button-primary {
+  background: var(--brand-gradient);
+  color: var(--on-brand);
+}
+
+.button-secondary {
+  min-height: 48px;
+  border: 1.5px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.button-primary:disabled,
+.button-secondary:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.button-badged {
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 8px 0 24px;
+}
+
+.button-badged > :first-child {
+  flex: 1;
+}
+
+.button-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--brand-chip);
+  color: var(--on-band);
+}
+
+.notice {
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.notice .button-secondary {
+  margin-top: 12px;
+  border-radius: var(--r-inner);
+}
+
+.sh-strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.cm-error {
+  font-weight: 700;
+}
+
+.sh-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--r-pill);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.sh-brand {
+  background: var(--brand-gradient);
+  color: var(--on-brand);
+}
+
+.sh-soft {
+  background: var(--mist);
+  color: var(--ink);
+}
+
+.sh-outline {
+  border: 1.5px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.sh-btn:disabled {
+  opacity: 0.6;
+}
+
+[data-band='green'] {
+  --band: var(--band-green);
+}
+[data-band='yellow'] {
+  --band: var(--band-yellow);
+}
+[data-band='red'] {
+  --band: var(--band-red);
+}

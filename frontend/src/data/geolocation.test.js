@@ -1,0 +1,70 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { browserGeolocation } from './geolocation';
+
+afterEach(() => vi.unstubAllGlobals());
+
+function fakeApi() {
+  const api = {
+    watchPosition: vi.fn((_ok, _fail) => 7),
+    clearWatch: vi.fn(),
+    getCurrentPosition: vi.fn((_ok, _fail) => {}),
+  };
+  const emit = (latitude, longitude, speed) =>
+    api.watchPosition.mock.calls[0][0]({ coords: { latitude, longitude, speed } });
+  const fail = (code) => api.watchPosition.mock.calls[0][1]({ code });
+  return { api, emit, fail, geo: browserGeolocation(api) };
+}
+
+describe('browserGeolocation', () => {
+  it('passes position and speed, and stops watching', () => {
+    const { api, emit, geo } = fakeApi();
+    const onFix = vi.fn();
+    const stop = geo.watch(onFix, vi.fn());
+    emit(-6.2, 106.8, 3.5);
+    emit(-6.2, 106.8, null);
+    emit(-6.2, 106.8, -1);
+    emit(-6.2, 106.8, NaN);
+    expect(onFix.mock.calls.map(([fix]) => fix.speed)).toEqual([3.5, null, null, null]);
+    expect(onFix.mock.calls[0][0]).toEqual({ lat: -6.2, lon: 106.8, speed: 3.5 });
+    stop();
+    expect(api.clearWatch).toHaveBeenCalledWith(7);
+  });
+
+  it('rejects impossible coordinates', () => {
+    const { emit, geo } = fakeApi();
+    const onFix = vi.fn();
+    const onError = vi.fn();
+    geo.watch(onFix, onError);
+    emit(91, 0, 0);
+    emit(0, NaN, 0);
+    expect(onFix).not.toHaveBeenCalled();
+    expect(onError.mock.calls).toEqual([[false], [false]]);
+  });
+
+  it('tells denial apart from other errors', () => {
+    const { fail, geo } = fakeApi();
+    const onError = vi.fn();
+    geo.watch(vi.fn(), onError);
+    fail(1);
+    fail(2);
+    expect(onError.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it.each([
+    [1, false],
+    [3, true],
+  ])('request() with error code %d resolves %s', async (code, expected) => {
+    const { api, geo } = fakeApi();
+    api.getCurrentPosition.mockImplementation((_ok, fail) => fail({ code }));
+    expect(await geo.request()).toBe(expected);
+  });
+
+  it('works in a browser without geolocation', async () => {
+    vi.stubGlobal('navigator', {});
+    const geo = browserGeolocation();
+    const onError = vi.fn();
+    geo.watch(vi.fn(), onError)();
+    expect(onError).toHaveBeenCalledWith(true);
+    expect(await geo.request()).toBe(false);
+  });
+});

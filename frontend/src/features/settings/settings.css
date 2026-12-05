@@ -96,12 +96,11 @@
   background: var(--surface);
 }
 
-/* Izin dan privasi: rows separated by hairlines. */
-.settings-card[aria-label] {
+.settings-card.settings-privacy {
   padding-block: 4px;
 }
 
-.settings-card[aria-label] > * + * {
+.settings-card.settings-privacy > * + * {
   border-top: 1px solid var(--border);
 }
 
@@ -122,15 +121,15 @@ summary.settings-row {
   list-style: none;
 }
 
-summary::-webkit-details-marker {
+.settings summary::-webkit-details-marker {
   display: none;
 }
 
-details[open] summary > svg {
+.settings details[open] summary > svg {
   rotate: 90deg;
 }
 
-summary > svg {
+.settings summary > svg {
   flex: none;
 }
 
@@ -171,13 +170,13 @@ summary > svg {
   min-height: 48px;
   padding: 0 14px;
   border: 1.4px solid var(--ink);
-  border-radius: 16px;
+  border-radius: var(--r-inner);
   background: var(--surface);
   font-size: 13px;
   font-weight: 700;
 }
 
-/* Native checkbox drawn as a switch; the whole row (a label) is the touch target. */
+/* The whole row (a label) is the switch's touch target. */
 .switch {
   appearance: none;
   position: relative;
@@ -231,7 +230,7 @@ summary > svg {
 }
 
 .settings-confirm button {
-  scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 106px); /* the dock */
+  scroll-margin-bottom: var(--dock-clearance);
 }
 
 .settings-confirm p {
@@ -243,7 +242,7 @@ summary > svg {
 .settings-data .button-primary {
   min-height: 48px;
   margin-top: 12px;
-  border-radius: 16px; /* concentric: card radius - padding */
+  border-radius: var(--r-inner);
 }
 
 .settings-data .button-secondary {
@@ -255,7 +254,6 @@ summary > svg {
   font-weight: 700;
 }
 
-/* Signed in (design 11): email, withdraw, delete. */
 .settings-user {
   display: flex;
   flex-wrap: wrap;
@@ -291,7 +289,7 @@ summary > svg {
 .settings-account .button-secondary {
   min-height: 48px;
   margin-top: 12px;
-  border-radius: 16px; /* concentric: card radius - padding */
+  border-radius: var(--r-inner);
 }
 
 .settings-account .settings-confirm {

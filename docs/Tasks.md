@@ -25,8 +25,10 @@ Task selesai hanya jika kriteria terima lulus dan test dijalankan.
 - [x] T-18a Rian: ganti nameserver di Exabytes ke `chan.ns.cloudflare.com` dan `kareem.ns.cloudflare.com` · *Rian*
 - [x] T-18b Situs publik aktif (4 Des): `APP_URL=https://breathsafe.web.id`; HTTPS, header, cache, IP, origin, rate limit, dan redirect OAuth teruji · *utama*
 
-- [x] T-20 Boilerplate `frontend/` (Vite, React, TS strict, Vitest, PWA) sesuai `Architecture.md` · *agen FE* · build + test lulus
-- [x] T-21 Boilerplate `backend/` (Hono, TS, Vitest, validasi env, `.env.example`) · *agen BE* · gagal start jika env kurang
+- [x] T-20 Boilerplate `frontend/` (Vite, React, Vitest, PWA) sesuai `Architecture.md` · *agen FE* · build + test lulus
+- [x] T-21 Boilerplate `backend/` (Hono, Vitest, validasi env, `.env.example`) · *agen BE* · gagal start jika env kurang
+
+T-20 dan T-21 awalnya TypeScript; sejak 4 Des 2026 JavaScript (lihat `Memory.md`).
 
 ## Fase 3 — Fitur rider (paralel setelah T-20)
 
@@ -45,7 +47,7 @@ Task selesai hanya jika kriteria terima lulus dan test dijalankan.
 
 - [ ] T-40 Rian membuat OAuth Client di Google Cloud Console, isi `backend/.env` · *Rian* (secret tidak dikirim lewat chat)
 - [x] T-41 Auth better-auth + Google, cookie sesi (F-30, F-36, NF-03) · *agen BE*
-- [x] T-41a Privasi: IP, user-agent, dan token Google tidak disimpan (test `backend/test/privacy.test.ts`) · *utama*
+- [x] T-41a Privasi: IP, user-agent, dan token Google tidak disimpan (test `backend/test/privacy.test.js`) · *utama*
 - [x] T-41b Welcome tidak diputar ulang setelah redirect OAuth · *agen FE*
 - [x] T-42 Basecamp, kontribusi, agregasi ambang 3 (F-31..F-35, NF-04) · *agen BE* · test otorisasi dan ambang
 - [x] T-43 Login, bagikan, dan koordinator · *agen FE*
@@ -59,6 +61,8 @@ Task selesai hanya jika kriteria terima lulus dan test dijalankan.
 - [ ] T-53 README: setup, login opsional, pengungkapan bantuan AI · *utama*
 - [x] T-18c Fitur rider dan komunitas di-deploy ke breathsafe.web.id; alur rider, offline, CSRF, dan redirect Google teruji (4 Des) · *utama*
 - [ ] T-54 Uji di HP Android Chrome asli · *Rian/Mirza* — wajib cek: (1) `coords.speed` dan posisi saat diam (prompt masker), (2) lokasi puncak terekam saat berhenti (posisi >15 dtk dibuang), (3) layar tetap menyala, (4) "Buka di Maps"
+- [x] T-55 Deploy perbaikan pembaruan PWA (`skipWaiting` + `clientsClaim`): di-deploy 5 Des, pengunjung lama mendapat versi baru pada muat ulang kedua
+- [x] T-56 Deploy refactor (JavaScript, modul backend per fitur, lapisan frontend) dan warna sel koordinator: di-deploy 5 Des
 
 ## Fase 6 — Final Day (hanya jika lolos)
 

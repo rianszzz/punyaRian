@@ -47,10 +47,10 @@ Port hanya dibuka di `127.0.0.1:8080`.
 
 ```sh
 docker compose -f deploy/compose.yaml build api
-docker compose -f deploy/compose.yaml run --rm api node dist/db/migrate.js
+docker compose -f deploy/compose.yaml run --rm api node src/db/migrate.js
 ```
 
-Di image produksi tidak ada `tsx`, jadi **bukan** `npm run migrate` (itu untuk pengembangan di `backend/`). Aman dijalankan ulang.
+Aman dijalankan ulang. (`npm run migrate` untuk pengembangan di `backend/`, karena memuat `.env`.)
 
 ## Menyalakan tunnel
 

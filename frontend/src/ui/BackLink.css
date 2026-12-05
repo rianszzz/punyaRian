@@ -1,0 +1,35 @@
+
+.sh-back {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: 16px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.sh-back svg {
+  rotate: 180deg;
+}
+
+.sh-back span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+/* Keeps the title and DATA SIMULASI on one row at 390 px, as designed. */
+.shell:has(.sh-back) .screen-header {
+  column-gap: 6px;
+  padding-left: 52px;
+}
+
+.shell:has(.sh-back) .screen-header h1 {
+  font-size: 20px;
+}

@@ -45,8 +45,6 @@
   color: var(--ink);
 }
 
-/* ---------- hero ---------- */
-
 .hero {
   position: relative;
   isolation: isolate;
@@ -55,7 +53,6 @@
   border-radius: var(--r-card);
 }
 
-/* Two soft depth circles behind the content. */
 .hero::before,
 .hero::after {
   content: '';
@@ -93,6 +90,7 @@
 /* On a band colour the design is the same in both themes. */
 .hero-band {
   color-scheme: light;
+  background: var(--band);
   color: var(--on-band);
 }
 
@@ -102,18 +100,6 @@
 
 .hero-band::after {
   background: rgb(255 255 255 / 0.16);
-}
-
-.hero-green {
-  background: var(--band-green);
-}
-
-.hero-yellow {
-  background: var(--band-yellow);
-}
-
-.hero-red {
-  background: var(--band-red);
 }
 
 .hero-top {
@@ -213,8 +199,6 @@
   line-height: 1.3;
 }
 
-/* ---------- bento ---------- */
-
 .bento {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -296,8 +280,6 @@
     height: 30px;
   }
 }
-
-/* ---------- info and trend strips ---------- */
 
 .info-card,
 .trend {

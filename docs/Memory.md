@@ -32,6 +32,14 @@ Urutan baca: `Memory.md` → `Tasks.md` → `Requirements.md` → `Architecture.
 - agy CLI berperan sebagai rekan kerja.
 - 4 Des 2026: satu lokasi puncak PM2.5 per shift; peta Google (Maps Embed API) dimuat **setelah diketuk**; key peta publik dan wajib dibatasi.
 
+## Keputusan (4 Des 2026): kode
+
+- Frontend dan backend diubah dari TypeScript ke **JavaScript** (JS/JSX dengan typedef JSDoc singkat). Tidak ada pengecekan tipe dan `tsconfig`; backend tanpa build step (`node src/server.js`; migrasi di image `node src/db/migrate.js`).
+- **Tanpa pengecekan tipe, test adalah jaring pengaman**: jalankan `npm test` di `frontend/` dan `backend/` (plus `npm run build` di `frontend/`); perubahan perilaku disertai test.
+- Backend: satu modul per fitur menggantikan lapisan routes/services/db.
+- Frontend: feature tidak saling mengimpor; bersama di `src/ui` dan `src/domain`, operasi akun di `src/data/account.js` (aturan lengkap di `Architecture.md`).
+- Pembaruan PWA: `skipWaiting` + `clientsClaim` disetel eksplisit di `frontend/vite.config.js`.
+
 ## Catatan alat
 
 - FigCraft desktop: `/Applications/FigCraft.app/Contents/MacOS/FigCraft --control 7979 [file]`; TCP `127.0.0.1:7979`, satu JSON per baris `{"id","method","params"}`; mulai dari `engine.commands`.

@@ -1,0 +1,73 @@
+import { useState } from 'react';
+import { useConfirmFocus } from './useConfirmFocus';
+
+/** F-15: delete everything on this phone, behind an in-page confirmation. */
+export function DeleteData({ running, shiftCount, recorder, onDone }) {
+  const [step, setStep] = useState('idle');
+  const [result, setResult] = useState(null);
+  const { open, cancel } = useConfirmFocus(step !== 'idle');
+
+  async function remove() {
+    setStep('deleting');
+    try {
+      await recorder.deleteAll();
+      setResult('done');
+    } catch {
+      setResult('failed');
+    }
+    setStep('idle');
+    onDone();
+  }
+
+  return (
+    <section className="settings-card settings-data">
+      <div className="settings-head">
+        <h2>Data Lokal (IndexedDB)</h2>
+        <span>{shiftCount === null ? '' : `${shiftCount} shift tersimpan`}</span>
+      </div>
+      <p>Hapus satu shift di Riwayat atau bersihkan seluruh data di HP ini.</p>
+
+      {step === 'idle' ? (
+        <button
+          ref={open}
+          type="button"
+          className="button-secondary"
+          onClick={() => {
+            setResult(null);
+            setStep('confirm');
+          }}
+        >
+          Hapus Semua Data Lokal
+        </button>
+      ) : (
+        <div
+          className="settings-confirm"
+          role="group"
+          aria-labelledby="delete-question"
+          onKeyDown={(event) => event.key === 'Escape' && step === 'confirm' && setStep('idle')}
+        >
+          <p id="delete-question">
+            <strong>Hapus semua shift, rekaman lokasi, dan persetujuan di HP ini?</strong> Tidak bisa dibatalkan.
+            {running && ' Shift yang sedang berjalan akan dihentikan.'} Ringkasan yang sudah dibagikan ke server tidak
+            ikut terhapus.
+          </p>
+          <button type="button" className="button-primary" disabled={step === 'deleting'} onClick={() => void remove()}>
+            {step === 'deleting' ? 'Menghapus…' : 'Ya, hapus semua'}
+          </button>
+          <button
+            ref={cancel}
+            type="button"
+            className="button-secondary"
+            disabled={step === 'deleting'}
+            onClick={() => setStep('idle')}
+          >
+            Batal
+          </button>
+        </div>
+      )}
+
+      {result === 'done' && <p role="status">Semua data lokal sudah dihapus.</p>}
+      {result === 'failed' && <p role="alert">Gagal menghapus data. Coba lagi.</p>}
+    </section>
+  );
+}

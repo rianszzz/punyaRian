@@ -35,13 +35,13 @@ flowchart LR
 
 | Bagian | Pilihan |
 | --- | --- |
-| Frontend | Vite, React, TypeScript strict, React Router, `vite-plugin-pwa`, `idb`, CSS biasa dengan variabel (token `Design.md`), font Inter self-host (`@fontsource-variable/inter`) |
-| Backend | Node 22, Hono, `@hono/node-server`, `better-auth` (Google), `pg`, `zod` |
+| Frontend | Vite, React, JavaScript (JSX), React Router, `vite-plugin-pwa`, `idb`, CSS biasa dengan variabel (token `Design.md`), font Inter self-host (`@fontsource-variable/inter`) |
+| Backend | Node 22, JavaScript (ESM), Hono, `@hono/node-server`, `better-auth` (Google), `pg`, `zod`. Tanpa build step: `node src/server.js` |
 | Database | Supabase Postgres 17 (hanya sebagai Postgres) |
 | Test | Vitest di kedua folder; SQL backend diuji dengan `@electric-sql/pglite` (dev saja) |
 | Paket | npm, `package-lock.json` di-commit; tanpa monorepo tooling |
 
-Tidak dipakai: `supabase-js`, Supabase Auth, anon/service key, ORM, state manager global, library chart/peta, Tailwind.
+Tidak dipakai: `supabase-js`, Supabase Auth, anon/service key, ORM, state manager global, library chart/peta, Tailwind, TypeScript (diputuskan 4 Des 2026: JS dengan typedef JSDoc singkat, tanpa pengecekan tipe dan tanpa `tsconfig`).
 
 ## 4. Kontrak antar bagian
 
@@ -55,6 +55,7 @@ Tidak dipakai: `supabase-js`, Supabase Auth, anon/service key, ORM, state manage
 - `better-auth`: `baseURL = APP_URL` (tidak ditebak dari header), `trustedOrigins` = `APP_URL`, ditambah `http://localhost:5173` hanya jika `APP_URL` localhost. IP klien dari `X-Real-IP`.
 - nginx → api meneruskan `Host $http_host`, `X-Real-IP $remote_addr`, dan `X-Forwarded-Proto` dari permintaan masuk (jatuh ke `$scheme` bila kosong).
 - PWA: `navigateFallbackDenylist: [/^\/api\//]` agar service worker tidak membajak callback OAuth; registrasi SW lewat file (`injectRegister: 'script'`), bukan inline (CSP).
+- PWA: `workbox.skipWaiting` dan `clientsClaim` disetel eksplisit di `frontend/vite.config.js` (`autoUpdate` hanya menyetelnya sendiri jika `injectRegister: 'auto'`), agar versi baru tidak menunggu semua tab ditutup. Tanpa muat ulang paksa, karena itu mengakhiri shift yang berjalan.
 - Endpoint fitur sesuai tabel API di `Architecture.md`.
 
 ## 5. Database
@@ -117,7 +118,7 @@ Aturan:
 - **Ambang privasi dihitung per `(basecamp_id, day, hour, area_cell)`**: ≥ 3 tag berbeda. Jangan menghitung tag lintas hari (satu rider punya tag berbeda tiap hari).
 - Hapus akun atau tarik persetujuan: hitung ulang tag untuk setiap `select distinct day from contribution`, hapus yang cocok. Untuk hapus akun, kontribusi dulu, lalu user; `session`, `account`, `membership`, dan basecamp yang ia koordinasi ikut terhapus (`on delete cascade`).
 - Indeks: `session(userId)`, `account(userId)`, `membership(user_id)`, `contribution(basecamp_id, day)`, `contribution(day, contributor_tag)`.
-- Migrasi: file `backend/migrations/NNN_nama.sql`, dijalankan `npm run migrate`, tercatat di `breathsafe.schema_migrations`.
+- Migrasi: file `backend/migrations/NNN_nama.sql`, dijalankan `npm run migrate` di `backend/` (di image: `node src/db/migrate.js`), tercatat di `breathsafe.schema_migrations`.
 - Koneksi: **session pooler** (port 5432, IPv4), TLS **terverifikasi** dengan CA Supabase `backend/certs/supabase-ca.crt` (publik, ikut di image): `?sslrootcert=certs/supabase-ca.crt`. Pool maksimum 5. Port 6543 ditolak saat start.
 - `search_path` **tidak** bisa diandalkan dari connection string: jalankan `set search_path to breathsafe` pada `pool.on('connect')`, dan tiap migrasi mengawali dengan `set search_path to breathsafe` (atau menulis `breathsafe.` eksplisit).
 
@@ -169,12 +170,13 @@ Rocket Loader dan Auto Minify **mati** (merusak CSP/PWA).
 
 | Lapis | Alat | Wajib lulus |
 | --- | --- | --- |
-| Unit | Vitest | logika domain, env, route |
-| Tipe | `tsc --noEmit` | kedua folder |
-| Build | `npm run build` | kedua folder |
+| Unit | Vitest (`npm test`) | kedua folder: logika domain, env, route |
+| Build | `npm run build` | `frontend/` saja (backend tanpa build step) |
 | Container | `docker compose build && up` | `curl :8080/` dan `/api/health` = 200 |
 | Database | `npm run migrate` | tabel ada; jalankan dua kali tetap sukses |
-| Secret | grep bundle `dist/` dan history git | tidak ada nama/nilai secret |
+| Secret | grep bundle `frontend/dist/` dan history git | tidak ada nama/nilai secret |
+
+Tidak ada pengecekan tipe, jadi **test adalah jaring pengaman**: perubahan perilaku disertai test.
 
 Definition of done per task: kriteria terima lulus, perintah uji dijalankan, hasilnya dilaporkan apa adanya.
 
