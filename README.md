@@ -22,7 +22,8 @@ BreathSafe samples air near a rider's face, shows one of three LED bands (green,
 
 ## Demo access
 
-- Live PWA (simulated data): https://breathsafe-virid.vercel.app/
+- Live PWA (simulated data): breathsafe.web.id/
+- Live PWA Mockup (simulated data): https://breathsafe-virid.vercel.app/
 - Design gallery (11 screens): https://breathsafe-virid.vercel.app/design-gallery.html
 - Use an Android phone with Chrome. Web Bluetooth is only needed once the hardware unit exists; the semifinal demo uses the simulated feed.
 - No account or login is needed.
